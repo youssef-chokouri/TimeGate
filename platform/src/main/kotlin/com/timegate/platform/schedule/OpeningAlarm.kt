@@ -16,11 +16,10 @@ import com.timegate.platform.enforce.appLabel
 import com.timegate.platform.enforce.notification
 import com.timegate.platform.enforce.post
 import com.timegate.platform.enforce.timeLabel
+import com.timegate.platform.inBackground
+import com.timegate.platform.surface.Surfaces
 import java.time.Instant
 import java.time.ZoneId
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 private const val WINDOW_MS = 60_000L
 private const val AT = "at"
@@ -30,6 +29,7 @@ object OpeningAlarm {
     suspend fun schedule(context: Context) {
         val host = context.applicationContext as TimeGateHost
         Bedtime.sync(context)
+        Surfaces.refresh(context)
         val now = Instant.now()
         val zone = ZoneId.systemDefault()
         val opening = nextOpenings(host.enforcementStore.rules(), now, zone).firstOrNull()?.at
@@ -80,16 +80,4 @@ object OpeningAlarm {
 class OpeningReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) =
         inBackground { OpeningAlarm.announce(context, OpeningAlarm.timeOf(intent)) }
-}
-
-/** Keeps the process alive until [work] is done. */
-private fun BroadcastReceiver.inBackground(work: suspend () -> Unit) {
-    val result = goAsync()
-    CoroutineScope(Dispatchers.Default).launch {
-        try {
-            work()
-        } finally {
-            result.finish()
-        }
-    }
 }

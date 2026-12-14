@@ -15,6 +15,15 @@
     <string name="block_bedtime_title">Bedtime</string>
     <string name="block_bedtime_body">%1$s is paused until %2$s.</string>
     <string name="action_break">Take a 5-min break</string>
+    <string name="channel_status">Today so far</string>
+    <string name="widget_today">Today: %1$s</string>
+    <string name="widget_app">%1$s: %2$s</string>
+    <string name="widget_next_gate">%1$s gate opens %2$s</string>
+    <string name="widget_description">Today\'s screen time, most used apps and the next gate.</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
+    <string name="report_title">Your week</string>
+    <string name="report_body">%1$s in the last 7 days, %2$s the week before.</string>
     <string name="time_tomorrow">tomorrow at %1$s</string>
     <string name="action_close">Close</string>
     <string name="action_extra_time">+%1$d min</string>

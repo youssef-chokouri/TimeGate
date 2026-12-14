@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -11,16 +12,28 @@ import android.os.Build
 internal enum class Channel(val id: String, val importance: Int) {
     WARNINGS("warnings", NotificationManager.IMPORTANCE_HIGH),
     GATES("gates", NotificationManager.IMPORTANCE_DEFAULT),
-    MONITOR("monitor", NotificationManager.IMPORTANCE_MIN)
+    MONITOR("monitor", NotificationManager.IMPORTANCE_MIN),
+    STATUS("status", NotificationManager.IMPORTANCE_LOW)
 }
 
-internal fun Context.notification(channel: Channel, name: Int, title: String, body: String? = null): Notification {
+internal fun Context.notification(
+    channel: Channel,
+    name: Int,
+    title: String,
+    body: String? = null,
+    open: PendingIntent? = null,
+    ongoing: Boolean = false
+): Notification {
     val manager = getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(NotificationChannel(channel.id, getString(name), channel.importance))
     return Notification.Builder(this, channel.id)
         .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
         .setContentTitle(title)
         .setContentText(body)
+        .setContentIntent(open)
+        .setAutoCancel(!ongoing)
+        .setOngoing(ongoing)
+        .setOnlyAlertOnce(true)
         .build()
 }
 

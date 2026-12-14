@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit
 class IngestionWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         (applicationContext as TimeGateHost).ingestUsage()
+        housekeeping(applicationContext)
         return Result.success()
     }
 

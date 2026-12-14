@@ -1,5 +1,6 @@
 package com.timegate.platform
 
+import com.timegate.data.MaintenanceRepository
 import com.timegate.data.SettingsStore
 import com.timegate.data.StatsRepository
 import com.timegate.engine.enforce.EnforcementStore
@@ -13,4 +14,5 @@ interface TimeGateHost {
     val enforcementStore: EnforcementStore
     val statsRepository: StatsRepository
     val settingsStore: SettingsStore
+    val maintenance: MaintenanceRepository
 }
