@@ -5,8 +5,12 @@ import com.timegate.engine.decision.Decision
 import com.timegate.engine.decision.EXTRA_TIME_OPTIONS
 import com.timegate.engine.decision.canRequestExtraTime
 import com.timegate.engine.decision.evaluate
+import com.timegate.engine.mode.Modes
+import com.timegate.engine.mode.nextPauseChange
+import com.timegate.engine.mode.pauseFor
 import com.timegate.engine.model.AppRule
 import com.timegate.engine.model.UsageSession
+import com.timegate.engine.time.Interval
 import com.timegate.engine.time.quotaDay
 import java.time.Clock
 import java.time.Duration
@@ -22,6 +26,9 @@ interface EnforcementStore {
     /** Enabled rules only. */
     suspend fun rules(): List<AppRule>
 
+    /** Focus, bedtime and strict mode as they are now. */
+    suspend fun modes(): Modes = Modes()
+
     /** Every stored session overlapping `[from, to)`. */
     suspend fun sessions(from: Instant, to: Instant): List<UsageSession>
 
@@ -33,7 +40,12 @@ interface EnforcementStore {
     suspend fun log(packageName: String, at: Instant, action: EnforcementAction, extra: Duration? = null)
 }
 
-data class BlockedApp(val packageName: String, val block: Decision.Block, val canAddTime: Boolean)
+data class BlockedApp(
+    val packageName: String,
+    val block: Decision.Block,
+    val canAddTime: Boolean,
+    val canTakeBreak: Boolean = false
+)
 
 /** The app will be blocked, or its Open Gate closes, at [deadline]. */
 data class Warning(val packageName: String, val deadline: Instant, val inOpenGate: Boolean)
@@ -43,6 +55,15 @@ data class CheckResult(val blocked: List<BlockedApp>, val warnings: List<Warning
 
 // Reaches back far enough for an overnight gate's cap and for a session that is still running.
 private val LOOK_BACK = Duration.ofDays(1)
+
+/** What one check decides with. */
+private data class Context(
+    val modes: Modes,
+    val sessions: List<UsageSession>,
+    val today: Interval,
+    val now: Instant,
+    val zone: ZoneId
+)
 
 /** Decides what to do about the apps on screen. Keeps in memory what it already warned about. */
 class Enforcer(
@@ -71,54 +92,85 @@ class Enforcer(
         val sessions = store.sessions(today.start - LOOK_BACK, today.end)
         val running = sessions.filter { it.end == null }.map { it.packageName }
         val rules = store.rules().associateBy { it.packageName }
+        val modes = store.modes()
 
+        val context = Context(modes, sessions, today, now, zoneId)
         val blocked = mutableListOf<BlockedApp>()
         val warnings = mutableListOf<Warning>()
         val nextChecks = mutableListOf<Instant>()
-        for (rule in (listOfNotNull(foreground) + running).distinct().mapNotNull(rules::get)) {
-            val extra = store.extraTime(rule.packageName, today.start, today.end)
-            when (val decision = evaluate(rule, sessions, now, zoneId, extra)) {
+        for (packageName in (listOfNotNull(foreground) + running).distinct()) {
+            val rule = rules[packageName]
+            if (rule == null && packageName !in modes.focusApps) continue
+            nextPauseChange(modes, now, zoneId)?.let(nextChecks::add)
+            when (val decision = decide(packageName, rule, context)) {
                 is Decision.Block -> {
-                    blocked += onBlocked(rule, decision, now)
+                    logBlock(packageName, decision, now)
+                    blocked += blockedApp(packageName, rule, decision, context)
                     nextChecks += decision.until
                 }
 
                 is Decision.Allow -> {
-                    blockedUntil.remove(rule.packageName)
+                    blockedUntil.remove(packageName)
+                    warning(packageName, decision, now)?.let(warnings::add)
                     val warnAt = decision.warnAt
-                    if (warnAt != null && warnAt <= now && warned.add(rule.packageName to decision.validUntil)) {
-                        warnings += Warning(rule.packageName, decision.validUntil, decision.inOpenGate)
-                        store.log(rule.packageName, now, EnforcementAction.WARN)
-                    }
                     nextChecks += if (warnAt != null && warnAt > now) warnAt else decision.validUntil
                 }
+
+                null -> blockedUntil.remove(packageName)
             }
         }
         CheckResult(blocked, warnings, nextChecks.minOrNull())
     }
 
+    /** Focus and bedtime come first; a focus app without a rule has nothing else to decide. */
+    private suspend fun decide(packageName: String, rule: AppRule?, context: Context): Decision? = with(context) {
+        pauseFor(packageName, rule != null, modes, now, zone) ?: rule?.let {
+            evaluate(it, sessions, now, zone, store.extraTime(packageName, today.start, today.end))
+        }
+    }
+
+    private suspend fun blockedApp(
+        packageName: String,
+        rule: AppRule?,
+        block: Decision.Block,
+        context: Context
+    ): BlockedApp {
+        // Extra time only helps against the daily limit.
+        val canAdd = block.reason == BlockReason.QUOTA_REACHED &&
+            rule != null &&
+            mayAddTime(rule, context.now, context.modes.strict)
+        val canTakeBreak = block.reason == BlockReason.FOCUS && !context.modes.strict
+        return BlockedApp(packageName, block, canAdd, canTakeBreak)
+    }
+
     /** Returns false if [amount] is not one of the choices or the app may not have extra time today. */
     suspend fun addExtraTime(packageName: String, amount: Duration): Boolean = mutex.withLock {
         val rule = store.rules().firstOrNull { it.packageName == packageName }
-        val allowed = amount in EXTRA_TIME_OPTIONS && rule != null && mayAddTime(rule, clock.instant())
+        val allowed = amount in EXTRA_TIME_OPTIONS &&
+            rule != null &&
+            mayAddTime(rule, clock.instant(), store.modes().strict)
         if (allowed) store.log(packageName, clock.instant(), EnforcementAction.EXTEND, amount)
         allowed
     }
 
-    private suspend fun onBlocked(rule: AppRule, decision: Decision.Block, now: Instant): BlockedApp {
-        // Logged once per block, not on every check while it lasts.
-        if (blockedUntil.put(rule.packageName, decision.until) != decision.until) {
-            store.log(rule.packageName, now, EnforcementAction.BLOCK)
+    // Logged once per block, not on every check while it lasts.
+    private suspend fun logBlock(packageName: String, block: Decision.Block, now: Instant) {
+        if (blockedUntil.put(packageName, block.until) != block.until) {
+            store.log(packageName, now, EnforcementAction.BLOCK)
         }
-        val canAdd = decision.reason == BlockReason.QUOTA_REACHED && mayAddTime(rule, now)
-        return BlockedApp(rule.packageName, decision, canAdd)
     }
 
-    // Strict mode arrives with settings (Phase 5).
-    private suspend fun mayAddTime(rule: AppRule, now: Instant): Boolean {
+    // Warns once per deadline.
+    private suspend fun warning(packageName: String, allow: Decision.Allow, now: Instant): Warning? {
+        val warnAt = allow.warnAt
+        if (warnAt == null || warnAt > now || !warned.add(packageName to allow.validUntil)) return null
+        store.log(packageName, now, EnforcementAction.WARN)
+        return Warning(packageName, allow.validUntil, allow.inOpenGate)
+    }
+
+    private suspend fun mayAddTime(rule: AppRule, now: Instant, strict: Boolean): Boolean {
         val zoneId = zone()
         val lastUsed = store.lastExtraTimeAt(rule.packageName)?.atZone(zoneId)?.toLocalDate()
-        return rule.extraTimeEnabled &&
-            canRequestExtraTime(lastUsed, now.atZone(zoneId).toLocalDate(), strictMode = false)
+        return rule.extraTimeEnabled && canRequestExtraTime(lastUsed, now.atZone(zoneId).toLocalDate(), strict)
     }
 }

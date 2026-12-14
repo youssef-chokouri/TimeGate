@@ -17,7 +17,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
-enum class BlockReason { CLOSED_GATE, GATE_CAP_REACHED, QUOTA_REACHED }
+enum class BlockReason { CLOSED_GATE, GATE_CAP_REACHED, QUOTA_REACHED, FOCUS, BEDTIME }
 
 sealed interface Decision {
     /**
