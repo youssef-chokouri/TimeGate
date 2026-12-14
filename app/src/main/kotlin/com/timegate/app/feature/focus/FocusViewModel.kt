@@ -6,11 +6,14 @@ import com.timegate.app.feature.common.AppCatalog
 import com.timegate.data.FocusRepository
 import com.timegate.data.FocusSchedule
 import com.timegate.data.SettingsStore
+import com.timegate.engine.mode.Modes
 import com.timegate.engine.mode.Window
+import com.timegate.engine.mode.scheduledFocusEnd
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,9 +21,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** Times are stored values; the screen compares them with [FocusViewModel.now] each second. */
 data class FocusUiState(
     val focusOn: Boolean = false,
+    val focusFrom: Instant? = null,
+    val focusUntil: Instant? = null,
     val breakUntil: Instant? = null,
+    val bedtime: Window? = null,
     val schedules: List<FocusSchedule> = emptyList(),
     val selected: Set<String> = emptySet(),
     /** Package name to label, sorted by label. */
@@ -38,11 +45,35 @@ class FocusViewModel @Inject constructor(
 
     val state: StateFlow<FocusUiState> =
         combine(settings.settings, focus.schedules(), focus.apps()) { current, schedules, selected ->
-            val breakUntil = current.breakUntil?.takeIf { it > clock.instant() }
-            FocusUiState(current.focusOn, breakUntil, schedules, selected, apps)
+            FocusUiState(
+                focusOn = current.focusOn,
+                focusFrom = current.focusFrom,
+                focusUntil = current.focusUntil,
+                breakUntil = current.breakUntil,
+                bedtime = current.bedtime,
+                schedules = schedules,
+                selected = selected,
+                apps = apps
+            )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, FocusUiState())
 
-    fun setOn(on: Boolean) = write { settings.update { it.copy(focusOn = on, breakUntil = null) } }
+    fun now(): Instant = clock.instant()
+
+    /** End of the focus schedule running at [now], or null. */
+    fun scheduledUntil(now: Instant): Instant? =
+        scheduledFocusEnd(Modes(focusWindows = state.value.schedules.map { it.window }), now, ZoneId.systemDefault())
+
+    /** On by hand until midnight, or off. Either way a timed focus and a break end. */
+    fun setOn(on: Boolean) = write {
+        settings.update { it.copy(focusOn = on, focusFrom = null, focusUntil = null, breakUntil = null) }
+    }
+
+    fun startFor(minutes: Long) = write {
+        val now = clock.instant()
+        settings.update {
+            it.copy(focusOn = true, focusFrom = now, focusUntil = now + Duration.ofMinutes(minutes), breakUntil = null)
+        }
+    }
 
     fun takeBreak(minutes: Long) = write {
         val until = clock.instant() + Duration.ofMinutes(minutes)

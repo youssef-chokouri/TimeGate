@@ -14,10 +14,10 @@ import java.util.Locale
 private const val MINUTES_PER_HOUR = 60
 
 @Composable
-fun durationText(minutes: Long): String = if (minutes < MINUTES_PER_HOUR) {
-    stringResource(R.string.minutes, minutes)
-} else {
-    stringResource(R.string.hours_minutes, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
+fun durationText(minutes: Long): String = when {
+    minutes < MINUTES_PER_HOUR -> stringResource(R.string.minutes, minutes)
+    minutes % MINUTES_PER_HOUR == 0L -> stringResource(R.string.hours, minutes / MINUTES_PER_HOUR)
+    else -> stringResource(R.string.hours_minutes, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
 }
 
 /** Minutes from 00:00 as 24 h clock; 1440 is shown as 24:00. */
