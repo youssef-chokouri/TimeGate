@@ -236,9 +236,7 @@ fun usageToday(sessions, rule, date, zone, now): Usage
   open  = effectiveOpen(insts)                        // list of disjoint intervals
   closed = union(insts.filter CLOSED)
   counted = 0; inGate = 0; inClosed = 0
-  for s in sessions overlapping day:
-    iv = clip([s.start, s.end ?: now), day)           // open session counts up to now
-    if iv.isEmpty: continue
+  for iv in union(clip([s.start, s.end ?: now), day) for s in sessions of the app):   // never count twice
     g  = measure(intersect(iv, open))                 // part inside open gates
     inGate  += g
     c  = measure(intersect(iv, closed))               // leak while blocking; never uses quota
@@ -283,10 +281,11 @@ fun evaluate(pkg, now, zone, rule, sessions, focus, bedtime, breakUntil): Decisi
                    validUntil = min(openNow.end, now + capLeft, nextClosedStart),
                    warnAt = validUntil − rule.warnBefore)
   if rule.limitMs == null:
-      return Allow(validUntil = min(nextClosedStart, nextOpenStart))
+      return Allow(validUntil = min(nextClosedStart, nextOpenStart, nextMidnight))
   counted = usageToday(sessions, rule, localDate(now, zone), zone, now).counted
   if counted >= rule.limitMs + extraTimeToday:
-      return Block(QUOTA_REACHED, until = min(nextOpenStart, nextMidnight(now, zone)))
+      t = min(nextOpenStart, nextMidnight(now, zone))
+      return Block(QUOTA_REACHED, until = closedEndAt(t) ?: t)   // still closed at midnight
   left = rule.limitMs − counted
   return Allow(validUntil = min(now + left, nextClosedStart, nextOpenStart, nextMidnight),
                warnAt = now + left − rule.warnBefore)

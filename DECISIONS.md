@@ -15,3 +15,7 @@
 | 2026-12-14 | Extra time button? (Q7) | 1, 5 or 10 min, once per app per day, not in strict mode. | User's answer; strict-mode exclusion from PLAN §5. |
 | 2026-12-14 | When does a loosened rule apply? (Q8) | 07:00 on the next calendar day. | User's answer; "next calendar day" is the stricter reading for edits after midnight. |
 | 2026-12-14 | Remaining PLAN §13 questions (Q2, Q5, Q6, Q11, Q12) | As listed in PLAN §13. | User's answers. |
+| 2026-12-14 | Overlapping rows of one app (live PiP + events)? PLAN §4 summed them. | Union them before measuring. | No double counting. |
+| 2026-12-14 | Quota used up and a Closed Gate covers midnight: when does the block lift? | When the Closed Gate ends. | The block screen must not promise an earlier time. |
+| 2026-12-14 | Open Gate that never closes (00:00-24:00 every day)? | No "gate closes" warning. | It would be a false warning. |
+| 2026-12-14 | Strict-mode change at 02:00? (Q37) | Applies at 07:00 the next calendar day, about 29 h later. | Stricter reading of "tomorrow at 7:00". |
