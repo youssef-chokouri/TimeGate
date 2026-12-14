@@ -4,7 +4,7 @@ import com.timegate.engine.model.UsageSession
 import java.time.Duration
 import java.time.Instant
 
-enum class UsageEventType { RESUMED, PAUSED, STOPPED, SCREEN_OFF, KEYGUARD_SHOWN, SHUTDOWN, STARTUP }
+enum class UsageEventType { RESUMED, PAUSED, STOPPED, SCREEN_OFF, KEYGUARD_SHOWN, UNLOCK, SHUTDOWN, STARTUP }
 
 /** [packageName] and [activity] are set for RESUMED, PAUSED and STOPPED. */
 data class UsageEvent(
@@ -41,6 +41,7 @@ private class ForegroundTracker {
             UsageEventType.SCREEN_OFF, UsageEventType.KEYGUARD_SHOWN, UsageEventType.SHUTDOWN -> closeAll(event.at)
             // No shutdown event (crash, dead battery): end at the last thing we saw.
             UsageEventType.STARTUP -> closeAll(lastAt ?: event.at)
+            UsageEventType.UNLOCK -> Unit
         }
         lastAt = event.at
     }
