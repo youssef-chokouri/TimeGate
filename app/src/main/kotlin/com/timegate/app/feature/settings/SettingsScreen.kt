@@ -6,13 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,10 +40,9 @@ import com.timegate.app.feature.common.ui.TgPage
 import com.timegate.app.feature.common.ui.Tone
 import com.timegate.app.feature.lock.LockUiState
 import com.timegate.app.feature.lock.LockViewModel
-import com.timegate.app.feature.lock.PinField
+import com.timegate.app.feature.lock.PinSheet
 import com.timegate.app.feature.onboarding.SetupViewModel
 import com.timegate.app.ui.theme.Tg
-import com.timegate.engine.security.isValidPin
 import com.timegate.engine.setup.SetupLevel
 import com.timegate.platform.device.DeviceUnlock
 import java.time.ZoneId
@@ -72,10 +67,11 @@ fun SettingsScreen(
         item { ReportsAndData(data, onReport) { backupSheet = true } }
     }
     if (pinSheet && current != null) {
-        PinEntrySheet(current.settings.pinHash != null, { pinSheet = false }) {
+        val title = if (current.settings.pinHash != null) R.string.action_change_pin else R.string.action_set_pin
+        PinSheet(stringResource(title), onDismiss = { pinSheet = false }, onDone = {
             viewModel.setPin(it)
             pinSheet = false
-        }
+        })
     }
     if (backupSheet) BackupSheet(data, current?.strict == true) { backupSheet = false }
 }
@@ -157,26 +153,6 @@ private fun Protection(current: LockUiState, viewModel: LockViewModel, onPin: ()
                 leading = { IconBadge(R.drawable.ic_lock_open, Tone.NEUTRAL) },
                 onChange = viewModel::setDeviceUnlock
             )
-        }
-    }
-}
-
-// shortcut: text field until the PIN pad lands (redesign Task 15).
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PinEntrySheet(change: Boolean, onDismiss: () -> Unit, onPin: (String) -> Unit) {
-    var pin by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Tg.colors.card) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp).navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            val label = if (change) R.string.action_change_pin else R.string.action_set_pin
-            Text(stringResource(label), style = MaterialTheme.typography.titleLarge)
-            PinField(pin) { pin = it }
-            Button(onClick = { onPin(pin) }, enabled = isValidPin(pin), modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(label))
-            }
         }
     }
 }

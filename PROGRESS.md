@@ -11,7 +11,7 @@ Phases follow the implementation prompt; scope and estimates in `docs/PLAN.md` Â
 - [x] Android modules compile on the home PC (2026-12-14). Not yet run on a device or emulator.
 
 ## Open items / TODOs
-- Move `PinField` and `BackupSection` from `PasswordVisualTransformation` (deprecated, suppressed) to `SecureTextField`.
+- Move the backup password field in `BackupSheet` from `PasswordVisualTransformation` (deprecated, suppressed) to `SecureTextField`. (The PIN now uses its own pad.)
 - Test on the emulator beyond the first screens (2026-12-14: launches, onboarding shows, no crash): permissions, gates, block screen.
 
 ## Phase 1 â€” Domain core

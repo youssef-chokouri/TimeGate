@@ -76,7 +76,6 @@
     <string name="action_allow_dnd">Allow Do Not Disturb access</string>
     <string name="action_set_pin">Set PIN</string>
     <string name="action_change_pin">Change PIN</string>
-    <string name="action_unlock">Unlock</string>
     <string name="action_use_screen_lock">Use phone screen lock</string>
     <string name="minutes">%1$d min</string>
     <string name="hours_minutes">%1$d h %2$d min</string>
@@ -183,8 +182,12 @@
     <string name="strict_off_at">Strict mode turns off %1$s at %2$s.</string>
     <string name="device_unlock">Allow phone screen lock instead of PIN</string>
     <string name="pin_title">Enter your PIN</string>
-    <string name="pin_label">PIN (4 to 8 digits)</string>
-    <string name="pin_wrong">Wrong PIN.</string>
+    <string name="pin_wrong">Wrong PIN. Try again.</string>
+    <string name="pin_locked_body">To change your rules</string>
+    <string name="pin_new">Choose 4 to 8 digits</string>
+    <string name="pin_confirm">Enter the same PIN again</string>
+    <string name="pin_mismatch">The two PINs are not the same. Start again.</string>
+    <string name="action_delete_digit">Delete digit</string>
 
     <string name="report_title">Your week</string>
     <string name="report_less">▼ %1$s less than last week</string>
