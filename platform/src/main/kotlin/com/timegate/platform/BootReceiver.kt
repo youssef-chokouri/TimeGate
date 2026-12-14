@@ -1,5 +1,7 @@
 package com.timegate.platform
 
+import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -17,11 +19,14 @@ class BootReceiver : BroadcastReceiver() {
     }
 
     private companion object {
+        @SuppressLint("InlinedApi") // a plain string that older versions never send
         val ACTIONS = setOf(
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED
+            Intent.ACTION_TIMEZONE_CHANGED,
+            // Exact alarms were just allowed: set the alarm again, precisely.
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
         )
     }
 }
