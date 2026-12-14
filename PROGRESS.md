@@ -57,3 +57,15 @@ Known gaps:
 - Fallback mode needs "display over other apps"; onboarding asks for it in Phase 4.
 - Picture-in-picture windows are not counted or blocked (needs window content access). Phase 7.
 - Blocking "TimeGate settings" in strict mode: Phase 5.
+
+## Phase 4 — Onboarding and permissions
+- [x] Setup checklist logic and "onboarding done" setting, with tests
+- [x] Permission status and grant screens (usage, accessibility with disclosure, notifications, overlay, exact alarm, battery)
+- [x] Phone-maker (OEM) instructions screen
+
+Screens and permission checks are linted but not yet compiled (no SDK). OEM screen names are unverified on devices.
+
+Moved to later phases:
+- Notification access (listener): Phase 5, with the listener itself.
+- Do Not Disturb access and grayscale: Phase 5, with bedtime.
+- "Service was stopped" watchdog (PLAN §8): Phase 7, with process-death recovery.
