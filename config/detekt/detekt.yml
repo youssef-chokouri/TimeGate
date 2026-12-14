@@ -5,6 +5,11 @@ naming:
   MatchingDeclarationName:
     active: false
 
+complexity:
+  # Compose components take their options as parameters (title, subtitle, icon, trailing, click, enabled).
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+
 style:
   MagicNumber:
     ignorePropertyDeclaration: true

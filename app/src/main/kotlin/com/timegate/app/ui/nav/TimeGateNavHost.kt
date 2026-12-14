@@ -1,9 +1,14 @@
 package com.timegate.app.ui.nav
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -11,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,12 +58,12 @@ private const val EDIT = "edit"
 private const val REPORT = "report"
 private const val GROUP = "group"
 
-/** The bottom bar tabs: route to label. */
+/** The bottom bar tabs: route, label, icon. */
 private val TABS = listOf(
-    DASHBOARD to R.string.nav_dashboard,
-    APPS to R.string.nav_apps,
-    FOCUS to R.string.nav_focus,
-    SETTINGS to R.string.nav_settings
+    Triple(DASHBOARD, R.string.nav_dashboard, R.drawable.ic_home),
+    Triple(APPS, R.string.nav_apps, R.drawable.ic_apps),
+    Triple(FOCUS, R.string.nav_focus, R.drawable.ic_moon),
+    Triple(SETTINGS, R.string.nav_settings, R.drawable.ic_settings)
 )
 
 @Composable
@@ -72,11 +78,15 @@ fun TimeGateNavHost(openReport: Boolean = false, start: StartViewModel = hiltVie
         LaunchedEffect(Unit) {
             if (openReport && done) navController.navigate(REPORT)
         }
-        Scaffold(bottomBar = { if (TABS.any { it.first == route }) Tabs(navController, route) }) { padding ->
+        // Pages draw their own top bar under the status bar, so only the tab bar's space is taken here.
+        Scaffold(
+            bottomBar = { if (TABS.any { it.first == route }) Tabs(navController, route) },
+            contentWindowInsets = WindowInsets(0)
+        ) { padding ->
             NavHost(
                 navController,
                 startDestination = if (done) DASHBOARD else WELCOME,
-                modifier = Modifier.padding(padding)
+                modifier = Modifier.padding(padding).consumeWindowInsets(padding)
             ) {
                 onboarding(navController)
                 main(navController)
@@ -87,8 +97,8 @@ fun TimeGateNavHost(openReport: Boolean = false, start: StartViewModel = hiltVie
 
 @Composable
 private fun Tabs(navController: NavHostController, current: String?) {
-    NavigationBar {
-        TABS.forEach { (route, label) ->
+    NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+        TABS.forEach { (route, label, icon) ->
             NavigationBarItem(
                 selected = route == current,
                 onClick = {
@@ -97,8 +107,15 @@ private fun Tabs(navController: NavHostController, current: String?) {
                         launchSingleTop = true
                     }
                 },
-                icon = {},
-                label = { Text(stringResource(label)) }
+                icon = { Icon(painterResource(icon), contentDescription = null) },
+                label = { Text(stringResource(label)) },
+                colors = NavigationBarItemDefaults.colors(
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             )
         }
     }

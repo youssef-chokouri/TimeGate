@@ -90,7 +90,11 @@
     <string name="blocked_times">Blocked: %1$d</string>
     <string name="notifications_count">Notifications: %1$d</string>
     <string name="allow_notification_count">Allow counting notifications</string>
-    <string name="daily_average">Daily average: %1$s</string>
+    <string name="daily_average">Daily average</string>
+    <string name="screen_time">screen time</string>
+    <string name="this_week">This week</string>
+    <string name="action_less">Less</string>
+    <string name="action_more">More</string>
     <string name="top_apps">Most used</string>
     <string name="app_time">%1$s: %2$s</string>
     <string name="chart_hours">Today by hour</string>
