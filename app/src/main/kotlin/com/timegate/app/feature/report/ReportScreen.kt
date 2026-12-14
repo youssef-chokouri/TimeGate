@@ -25,7 +25,9 @@ fun ReportScreen(viewModel: ReportViewModel) {
             Text(stringResource(change, durationText(kotlin.math.abs(total - previous))))
         }
         Text(stringResource(R.string.blocked_times, data.blocks))
-        Text(stringResource(R.string.top_apps), style = MaterialTheme.typography.titleMedium)
+        if (data.report.topApps.isNotEmpty()) {
+            Text(stringResource(R.string.top_apps), style = MaterialTheme.typography.titleMedium)
+        }
         data.report.topApps.forEach { app ->
             val label = data.labels[app.packageName] ?: app.packageName
             Text(stringResource(R.string.app_time, label, durationText(app.time.toMinutes())))

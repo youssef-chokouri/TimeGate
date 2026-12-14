@@ -43,7 +43,7 @@
     <string name="step_overlay_why">To show the block screen without the accessibility service.</string>
     <string name="step_alarm_title">Exact alarms</string>
     <string name="step_alarm_why">So gate notifications arrive on the minute.</string>
-    <string name="step_battery_title">Battery: no restrictions</string>
+    <string name="step_battery_title">Turn off battery optimisation</string>
     <string name="step_battery_why">So Android does not stop TimeGate in the background. Find TimeGate in the list and turn optimisation off.</string>
     <string name="step_autostart_title">Keep running on this phone</string>
     <string name="step_autostart_why">This phone maker stops apps in the background unless you allow it.</string>

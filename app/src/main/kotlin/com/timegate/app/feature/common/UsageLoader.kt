@@ -45,11 +45,14 @@ data class Overview(
     val week: Stats,
     val rules: Map<String, StoredRule>,
     val labels: Map<String, String>,
+    /** Labels of apps with no launcher icon that were used; not shown in the apps list. */
+    val otherLabels: Map<String, String>,
     val group: GroupLimit?,
     /** Good days in a row; null without any limit. */
     val streak: Int?
 ) {
-    fun label(packageName: String): String = rules[packageName]?.label ?: labels[packageName] ?: packageName
+    fun label(packageName: String): String =
+        rules[packageName]?.label ?: labels[packageName] ?: otherLabels[packageName] ?: packageName
 
     /** One app's use per hour today, or everything when [packageName] is null. */
     fun hourly(packageName: String? = null): List<Duration> {
@@ -86,6 +89,7 @@ class UsageLoader @Inject constructor(
         val stored = rules.rules().first().associateBy { it.rule.packageName }
         val active = stored.values.map { it.rule }
         val group = settings.settings.first().group()
+        val launchable = catalog.apps()
         val history = stats.stats(quotaDay(today.minusDays(STREAK_WINDOW_DAYS), zone).start, todayRange.end)
         Overview(
             now = now,
@@ -94,7 +98,8 @@ class UsageLoader @Inject constructor(
             today = stats.stats(todayRange.start, todayRange.end),
             week = week,
             rules = stored,
-            labels = catalog.apps(),
+            labels = launchable,
+            otherLabels = catalog.labelsFor(week.sessions.map { it.packageName }.toSet() - launchable.keys),
             group = group,
             streak = streak(today, history.sessions, active, group, zone, now)
         )
