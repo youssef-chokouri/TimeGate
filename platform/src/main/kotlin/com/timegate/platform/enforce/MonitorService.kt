@@ -10,8 +10,8 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import com.timegate.platform.R
+import com.timegate.platform.TimeGateHost
 import com.timegate.platform.device.PermissionStatus
-import java.time.Instant
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -55,13 +55,15 @@ class MonitorService : Service() {
     private suspend fun poll() {
         val usage = getSystemService(UsageStatsManager::class.java)
         val power = getSystemService(PowerManager::class.java)
-        var since = Instant.now().toEpochMilli() - POLL_MS
+        val clock = (applicationContext as TimeGateHost).clock
+        var since = clock.instant().plus(clock.offset()).toEpochMilli() - POLL_MS
         while (!PermissionStatus.accessibility(this)) {
             if (power.isInteractive) {
-                val now = Instant.now().toEpochMilli()
+                val trusted = clock.instant()
+                val now = trusted.plus(clock.offset()).toEpochMilli()
                 val foreground = lastResumed(usage.queryEvents(since, now))
                 since = now
-                val due = runner.nextCheckAt?.toEpochMilli()?.let { it <= now } == true
+                val due = runner.nextCheckAt?.toEpochMilli()?.let { it <= trusted.toEpochMilli() } == true
                 if (foreground != null || due) runner.onForeground(foreground)
             }
             delay(POLL_MS)

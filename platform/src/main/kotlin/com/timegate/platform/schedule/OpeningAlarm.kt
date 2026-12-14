@@ -30,7 +30,7 @@ object OpeningAlarm {
         val host = context.applicationContext as TimeGateHost
         Bedtime.sync(context)
         Surfaces.refresh(context)
-        val now = Instant.now()
+        val now = host.clock.instant()
         val zone = ZoneId.systemDefault()
         val opening = nextOpenings(host.enforcementStore.rules(), now, zone).firstOrNull()?.at
         val bedtime = host.enforcementStore.modes().copy(focusWindows = emptyList(), breakUntil = null)
@@ -41,7 +41,8 @@ object OpeningAlarm {
             alarms.cancel(pending)
             return
         }
-        val at = next.toEpochMilli()
+        // Alarms run on the wall clock, which may be off.
+        val at = next.plus(host.clock.offset()).toEpochMilli()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         } else {

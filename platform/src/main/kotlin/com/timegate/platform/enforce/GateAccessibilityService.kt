@@ -1,6 +1,7 @@
 package com.timegate.platform.enforce
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.graphics.PixelFormat
 import android.view.View
 import android.view.WindowManager
@@ -15,6 +16,15 @@ class GateAccessibilityService : AccessibilityService() {
     private var overlay: View? = null
     private val runner by lazy { EnforcementRunner(this, scope, ::block, ::removeOverlay) }
 
+    override fun onServiceConnected() {
+        isConnected = true
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        isConnected = false
+        return super.onUnbind(intent)
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val packageName = event.packageName?.toString() ?: return
         // Our own block screen also sends window events.
@@ -24,6 +34,7 @@ class GateAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        isConnected = false
         removeOverlay()
         scope.cancel()
         super.onDestroy()
@@ -48,5 +59,11 @@ class GateAccessibilityService : AccessibilityService() {
     private fun removeOverlay() {
         overlay?.let { getSystemService(WindowManager::class.java).removeView(it) }
         overlay = null
+    }
+
+    companion object {
+        /** False when Android has not bound the service, or stopped it. */
+        var isConnected = false
+            private set
     }
 }

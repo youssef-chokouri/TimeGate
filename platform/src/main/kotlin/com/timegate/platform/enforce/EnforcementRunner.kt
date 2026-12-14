@@ -79,13 +79,13 @@ internal class EnforcementRunner(
         nextCheckAt = result.nextCheckAt
         val at = result.nextCheckAt ?: return
         timer = scope.launch {
-            delay(maxOf(MIN_WAIT_MS, Duration.between(Instant.now(), at).toMillis()))
+            delay(maxOf(MIN_WAIT_MS, Duration.between(host.clock.instant(), at).toMillis()))
             onForeground(foreground)
         }
     }
 
     private fun warn(warning: Warning) {
-        val seconds = Duration.between(Instant.now(), warning.deadline).seconds
+        val seconds = Duration.between(host.clock.instant(), warning.deadline).seconds
         val minutes = ((seconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).toInt().coerceAtLeast(1)
         val text = if (warning.inOpenGate) R.string.warning_gate else R.string.warning_limit
         val title = context.getString(text, context.appLabel(warning.packageName), minutes)

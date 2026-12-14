@@ -59,7 +59,12 @@ class LockViewModel @Inject constructor(private val settings: SettingsStore, pri
         viewModelScope.launch {
             val offAt = looseningEffectiveAt(clock.instant(), ZoneId.systemDefault())
             settings.update {
-                if (on) it.copy(strictOn = true, strictOffAt = null) else it.copy(strictOffAt = offAt)
+                if (on) {
+                    // Days stay in this zone while the zone is set by hand.
+                    it.copy(strictOn = true, strictOffAt = null, homeZone = ZoneId.systemDefault().id)
+                } else {
+                    it.copy(strictOffAt = offAt)
+                }
             }
         }
     }

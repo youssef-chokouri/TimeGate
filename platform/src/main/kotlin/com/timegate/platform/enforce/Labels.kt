@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.text.format.DateFormat
 import com.timegate.platform.R
+import com.timegate.platform.TimeGateHost
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
@@ -16,7 +17,10 @@ internal fun Context.appLabel(packageName: String): String = try {
 }
 
 /** "19:00", or "tomorrow at 07:00" when it is not today. */
-internal fun Context.timeLabel(instant: Instant, now: Instant = Instant.now()): String {
+internal fun Context.timeLabel(
+    instant: Instant,
+    now: Instant = (applicationContext as TimeGateHost).clock.instant()
+): String {
     val time = DateFormat.getTimeFormat(this).format(Date.from(instant))
     val zone = ZoneId.systemDefault()
     val today = now.atZone(zone).toLocalDate()

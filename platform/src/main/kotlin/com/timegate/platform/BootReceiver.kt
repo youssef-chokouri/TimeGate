@@ -8,6 +8,7 @@ import android.content.Intent
 import com.timegate.platform.enforce.MonitorService
 import com.timegate.platform.schedule.OpeningAlarm
 import com.timegate.platform.tracking.IngestionWorker
+import com.timegate.platform.tracking.checkClock
 
 /** After a reboot, update, or clock change: catch up on usage and set the next alarm again. */
 class BootReceiver : BroadcastReceiver() {
@@ -16,6 +17,8 @@ class BootReceiver : BroadcastReceiver() {
         IngestionWorker.schedule(context)
         OpeningAlarm.reschedule(this, context)
         MonitorService.startIfNeeded(context)
+        // A clock moved by hand is told at once.
+        checkClock(context)
     }
 
     private companion object {

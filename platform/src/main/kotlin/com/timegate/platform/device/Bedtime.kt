@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import com.timegate.engine.mode.bedtimeActive
 import com.timegate.platform.TimeGateHost
-import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 
@@ -31,7 +30,7 @@ object Bedtime {
     suspend fun sync(context: Context) {
         val host = context.applicationContext as TimeGateHost
         val settings = host.settingsStore.settings.first()
-        val active = bedtimeActive(host.enforcementStore.modes(), Instant.now(), ZoneId.systemDefault())
+        val active = bedtimeActive(host.enforcementStore.modes(), host.clock.instant(), ZoneId.systemDefault())
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         fun apply(key: String, wanted: Boolean, allowed: Boolean, set: (Boolean) -> Unit) {
             if (!allowed || wanted == prefs.getBoolean(key, false)) return

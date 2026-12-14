@@ -15,6 +15,7 @@ class IngestionWorker(context: Context, params: WorkerParameters) : CoroutineWor
     override suspend fun doWork(): Result {
         (applicationContext as TimeGateHost).ingestUsage()
         housekeeping(applicationContext)
+        checkHealth(applicationContext)
         return Result.success()
     }
 

@@ -15,7 +15,6 @@ import com.timegate.platform.surface.Surfaces
 import com.timegate.platform.surface.appIntent
 import com.timegate.platform.surface.duration
 import java.time.Duration
-import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 
@@ -27,7 +26,7 @@ private val PRUNE_EVERY = Duration.ofDays(1)
 internal suspend fun housekeeping(context: Context) {
     val host = context.applicationContext as TimeGateHost
     val settings = host.settingsStore.settings.first()
-    val now = Instant.now()
+    val now = host.clock.instant()
     val zone = ZoneId.systemDefault()
 
     val prunedAt = settings.prunedAt

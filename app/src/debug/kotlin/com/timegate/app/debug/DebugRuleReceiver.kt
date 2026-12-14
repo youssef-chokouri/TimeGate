@@ -8,13 +8,13 @@ import com.timegate.data.db.GateEntity
 import com.timegate.data.db.MonitoredAppEntity
 import com.timegate.data.db.TimeGateDatabase
 import com.timegate.engine.model.DEFAULT_WARN_BEFORE
+import com.timegate.platform.TimeGateHost
 import com.timegate.platform.schedule.OpeningAlarm
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import java.time.Duration
-import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -46,7 +46,7 @@ class DebugRuleReceiver : BroadcastReceiver() {
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val now = Instant.now().toEpochMilli()
+                val now = (context.applicationContext as TimeGateHost).clock.instant().toEpochMilli()
                 val rule = AppRuleEntity(
                     id = dao.rule(packageName)?.rule?.id ?: 0,
                     packageName = packageName,

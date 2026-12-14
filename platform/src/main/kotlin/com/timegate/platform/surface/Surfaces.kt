@@ -21,7 +21,6 @@ import com.timegate.platform.enforce.post
 import com.timegate.platform.enforce.timeLabel
 import com.timegate.platform.inBackground
 import java.time.Duration
-import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 
@@ -56,7 +55,7 @@ object Surfaces {
     }
 
     private suspend fun todaySummary(context: Context, host: TimeGateHost): Summary {
-        val now = Instant.now()
+        val now = host.clock.instant()
         val zone = ZoneId.systemDefault()
         val date = now.atZone(zone).toLocalDate()
         val day = quotaDay(date, zone)

@@ -11,9 +11,12 @@ import com.timegate.data.RuleRepository
 import com.timegate.data.SettingsStore
 import com.timegate.data.StatsRepository
 import com.timegate.data.db.TimeGateDatabase
+import com.timegate.engine.anticheat.TrustedClock
 import com.timegate.engine.enforce.EnforcementStore
 import com.timegate.engine.enforce.Enforcer
 import com.timegate.engine.ingest.IngestUsage
+import com.timegate.engine.ingest.ShiftedEventSource
+import com.timegate.platform.device.SystemTime
 import com.timegate.platform.tracking.AndroidUsageEventSource
 import dagger.Module
 import dagger.Provides
@@ -60,17 +63,20 @@ object TrackingModule {
     @Provides
     @Singleton
     fun enforcementStore(
+        @ApplicationContext context: Context,
         store: RoomUsageStore,
         focus: FocusRepository,
         settings: SettingsStore,
         clock: Clock
-    ): EnforcementStore = EnforcementData(store, focus, settings, clock)
+    ): EnforcementStore = EnforcementData(store, focus, settings, clock) { SystemTime.isZoneAutomatic(context) }
 
     /** A singleton, so that two runs never overlap. */
     @Provides
     @Singleton
-    fun ingestUsage(@ApplicationContext context: Context, store: RoomUsageStore, clock: Clock): IngestUsage =
-        IngestUsage(AndroidUsageEventSource(context), store, clock) { ZoneId.systemDefault() }
+    fun ingestUsage(@ApplicationContext context: Context, store: RoomUsageStore, clock: TrustedClock): IngestUsage {
+        val events = ShiftedEventSource(AndroidUsageEventSource(context), clock::offset)
+        return IngestUsage(events, store, clock) { ZoneId.systemDefault() }
+    }
 
     /** A singleton: it remembers which warnings it already gave. */
     @Provides
