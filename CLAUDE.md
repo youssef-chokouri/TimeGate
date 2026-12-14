@@ -17,6 +17,7 @@ minSdk 26, compile/targetSdk 37, JDK 17. Package `com.timegate.app`.
 | `:data` | Android library | Room, DataStore, repositories | `:engine` |
 | `:platform` | Android library | tracking, enforcement, scheduling, permissions | `:data`, `:engine` |
 | `:app` | Android app | Compose UI, ViewModels, Hilt wiring, widget | all |
+| `:data-jvm-test` | test only, pure JVM | database tests; compiles `:data` sources (keep `:data` free of Android imports) | `:engine` |
 
 Android modules are included only when an SDK with `platforms/` exists.
 
@@ -26,7 +27,7 @@ Android modules are included only when an SDK with `platforms/` exists.
 ./gradlew lintDebug                               # SDK machines only
 ./gradlew ktlintFormat
 ```
-Work PC has no Android SDK: only `:engine` builds there. Android modules are compiled at home. No CI.
+Work PC has no Android SDK: only `:engine` and `:data-jvm-test` build there. Android modules are compiled at home. No CI.
 Home PC: Android Studio + device, `connectedDebugAndroidTest` there.
 
 ## Rules

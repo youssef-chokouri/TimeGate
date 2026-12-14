@@ -28,3 +28,16 @@ Moved to later phases:
 - DAO and migration tests (need an Android SDK: home PC).
 - Room schema export (`data/schemas/`) is produced by the first build at home: commit it.
 - Database Hilt module: added in Phase 2 with the first repository.
+
+## Phase 2 — Tracking
+- [x] Ingestion use case (cursor, replace range, unlock events), daily totals
+- [x] Unit tests, plus Room tests on the JVM (`:data-jvm-test`)
+- [x] Room store (`:data`)
+- [x] UsageEvents source, WorkManager job, boot receiver (`:platform`), DI (`:app`) — written, not yet compiled (no SDK)
+
+Moved to later phases:
+- Foreground service and screen-off ingestion: Phase 3, with the enforcement that needs them.
+- Notification counting (listener service): Phase 5, with insights.
+- Unlock count on Android 8.0/8.1 (no keyguard events there): Phase 5.
+- Manual test on a device: needs the usage-access permission (`adb shell appops set com.timegate.app GET_USAGE_STATS allow`
+  until onboarding exists in Phase 4).

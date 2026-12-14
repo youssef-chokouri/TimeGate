@@ -19,3 +19,6 @@
 | 2026-12-14 | Quota used up and a Closed Gate covers midnight: when does the block lift? | When the Closed Gate ends. | The block screen must not promise an earlier time. |
 | 2026-12-14 | Open Gate that never closes (00:00-24:00 every day)? | No "gate closes" warning. | It would be a false warning. |
 | 2026-12-14 | Strict-mode change at 02:00? (Q37) | Applies at 07:00 the next calendar day, about 29 h later. | Stricter reading of "tomorrow at 7:00". |
+| 2026-12-14 | Phase 2 foreground service has nothing to do until enforcement exists. | Build it in Phase 3 (fallback mode). | Avoids a permanent notification with no function. |
+| 2026-12-14 | How to test Room without an Android SDK? | Test-only module `:data-jvm-test` compiles `:data` sources for the JVM (Room + `androidx.sqlite:sqlite-bundled`). | Real database tests on both machines. `:data` main code must stay free of Android imports. |
+| 2026-12-14 | How does the worker get its dependencies? | The Application implements a small `IngestionHost` interface. | No need for the `hilt-work` library. |
