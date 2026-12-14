@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -19,10 +20,17 @@ android {
     }
 }
 
+// Exported schemas are what future migration tests compare against.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 kotlin {
     compilerOptions { allWarningsAsErrors.set(true) }
 }
 
 dependencies {
     implementation(project(":engine"))
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
 }

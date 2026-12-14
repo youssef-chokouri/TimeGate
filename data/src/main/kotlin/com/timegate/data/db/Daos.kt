@@ -1,0 +1,138 @@
+package com.timegate.data.db
+
+import androidx.room.Dao
+import androidx.room.Embedded
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Relation
+import androidx.room.Transaction
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+data class RuleWithGates(
+    @Embedded val rule: AppRuleEntity,
+    @Relation(parentColumn = "id", entityColumn = "rule_id") val gates: List<GateEntity>,
+)
+
+@Dao
+interface RuleDao {
+    @Upsert
+    suspend fun upsertApp(app: MonitoredAppEntity)
+
+    @Upsert
+    suspend fun upsertRule(rule: AppRuleEntity): Long
+
+    @Insert
+    suspend fun insertGates(gates: List<GateEntity>)
+
+    @Query("DELETE FROM gate WHERE rule_id = :ruleId")
+    suspend fun deleteGates(ruleId: Long)
+
+    @Query("DELETE FROM monitored_app WHERE package_name = :packageName")
+    suspend fun deleteApp(packageName: String)
+
+    @Transaction
+    @Query("SELECT * FROM app_rule WHERE package_name = :packageName")
+    suspend fun rule(packageName: String): RuleWithGates?
+
+    @Transaction
+    @Query("SELECT * FROM app_rule")
+    fun rules(): Flow<List<RuleWithGates>>
+
+    /** Returns the rule id. `rule.id` must be the existing id when the package already has a rule. */
+    @Transaction
+    suspend fun saveRule(app: MonitoredAppEntity, rule: AppRuleEntity, gates: List<GateEntity>): Long {
+        upsertApp(app)
+        // Upsert returns -1 when it updated an existing row.
+        val inserted = upsertRule(rule)
+        val ruleId = if (inserted == -1L) rule.id else inserted
+        deleteGates(ruleId)
+        insertGates(gates.map { it.copy(id = 0, ruleId = ruleId) })
+        return ruleId
+    }
+}
+
+@Dao
+interface UsageDao {
+    @Upsert
+    suspend fun upsertSessions(sessions: List<UsageSessionEntity>)
+
+    /** Sessions overlapping `[from, to)`. */
+    @Query("SELECT * FROM usage_session WHERE start_at < :to AND (end_at IS NULL OR end_at > :from) ORDER BY start_at")
+    suspend fun sessionsBetween(from: Long, to: Long): List<UsageSessionEntity>
+
+    @Query("SELECT * FROM usage_session WHERE end_at IS NULL")
+    suspend fun openSessions(): List<UsageSessionEntity>
+
+    @Upsert
+    suspend fun upsertDaily(rows: List<DailyUsageEntity>)
+
+    @Query("SELECT * FROM daily_usage WHERE date BETWEEN :fromDate AND :toDate ORDER BY date")
+    fun daily(fromDate: String, toDate: String): Flow<List<DailyUsageEntity>>
+
+    @Query("SELECT last_event_at FROM ingest_cursor WHERE id = 1")
+    suspend fun cursor(): Long?
+
+    @Upsert
+    suspend fun setCursor(cursor: IngestCursorEntity)
+
+    @Query("DELETE FROM usage_session WHERE end_at < :before")
+    suspend fun pruneSessions(before: Long)
+
+    @Query("DELETE FROM daily_usage WHERE date < :beforeDate")
+    suspend fun pruneDaily(beforeDate: String)
+}
+
+@Dao
+interface EventDao {
+    @Insert
+    suspend fun insertDeviceEvent(event: DeviceEventEntity)
+
+    @Insert
+    suspend fun insertNotification(event: NotificationEventEntity)
+
+    @Insert
+    suspend fun insertEnforcement(entry: EnforcementLogEntity)
+
+    @Query("SELECT COUNT(*) FROM device_event WHERE type = :type AND at >= :from AND at < :to")
+    suspend fun countDeviceEvents(type: String, from: Long, to: Long): Int
+
+    @Query(
+        "SELECT COUNT(*) FROM notification_event " +
+            "WHERE package_name = :packageName AND posted_at >= :from AND posted_at < :to",
+    )
+    suspend fun countNotifications(packageName: String, from: Long, to: Long): Int
+
+    @Query("SELECT MAX(at) FROM enforcement_log WHERE package_name = :packageName AND action = 'EXTEND'")
+    suspend fun lastExtraTimeAt(packageName: String): Long?
+
+    @Query("DELETE FROM device_event WHERE at < :before")
+    suspend fun pruneDeviceEvents(before: Long)
+
+    @Query("DELETE FROM notification_event WHERE posted_at < :before")
+    suspend fun pruneNotifications(before: Long)
+
+    @Query("DELETE FROM enforcement_log WHERE at < :before")
+    suspend fun pruneEnforcement(before: Long)
+}
+
+@Dao
+interface FocusDao {
+    @Upsert
+    suspend fun upsertSchedule(schedule: FocusScheduleEntity): Long
+
+    @Query("DELETE FROM focus_schedule WHERE id = :id")
+    suspend fun deleteSchedule(id: Long)
+
+    @Query("SELECT * FROM focus_schedule")
+    fun schedules(): Flow<List<FocusScheduleEntity>>
+
+    @Upsert
+    suspend fun upsertFocusApps(apps: List<FocusAppEntity>)
+
+    @Query("DELETE FROM focus_app WHERE schedule_id = :scheduleId")
+    suspend fun deleteFocusApps(scheduleId: Long)
+
+    @Query("SELECT * FROM focus_app")
+    fun focusApps(): Flow<List<FocusAppEntity>>
+}
