@@ -16,6 +16,7 @@ internal enum class Channel(val id: String, val importance: Int) {
     STATUS("status", NotificationManager.IMPORTANCE_LOW)
 }
 
+@Suppress("LongParameterList")
 internal fun Context.notification(
     channel: Channel,
     name: Int,

@@ -17,6 +17,7 @@ data class RuleWithGates(
     @Relation(parentColumn = "id", entityColumn = "rule_id") val gates: List<GateEntity>
 )
 
+@Suppress("TooManyFunctions")
 @Dao
 interface RuleDao {
     @Upsert
@@ -84,6 +85,7 @@ interface RuleDao {
     suspend fun label(packageName: String): String?
 }
 
+@Suppress("TooManyFunctions")
 @Dao
 interface UsageDao {
     @Upsert
@@ -139,6 +141,7 @@ interface UsageDao {
     suspend fun pruneDaily(beforeDate: String)
 }
 
+@Suppress("TooManyFunctions")
 @Dao
 interface EventDao {
     @Insert
@@ -187,6 +190,7 @@ interface EventDao {
     suspend fun pruneEnforcement(before: Long)
 }
 
+@Suppress("TooManyFunctions")
 @Dao
 interface FocusDao {
     @Upsert

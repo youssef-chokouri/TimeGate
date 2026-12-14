@@ -18,10 +18,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.timegate.engine.model.GateType
 import com.timegate.engine.stats.DaySegment
+import com.timegate.engine.time.MINUTES_PER_HOUR
 import java.time.Duration
 
 private const val BAR_SHARE = 0.7f
 private const val MINUTES_PER_DAY = 1440f
+private const val HOURS_PER_DAY = 24
+private const val LABEL_STEP_HOURS = 6
 private val OpenColor = Color(0xFF2E7D32)
 private val ClosedColor = Color(0xFFC62828)
 
@@ -63,8 +66,8 @@ fun Timeline(segments: List<DaySegment>, description: String) {
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf(0, 6, 12, 18, 24).forEach {
-                Text(clockText(it * 60), style = MaterialTheme.typography.labelSmall)
+            for (hour in 0..HOURS_PER_DAY step LABEL_STEP_HOURS) {
+                Text(clockText(hour * MINUTES_PER_HOUR), style = MaterialTheme.typography.labelSmall)
             }
         }
     }

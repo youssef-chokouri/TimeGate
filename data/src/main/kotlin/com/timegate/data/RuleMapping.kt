@@ -57,6 +57,7 @@ internal fun AppRule.encode(): String = listOf(
     gates.joinToString(";") { "${it.type.name},${it.startMin},${it.endMin},${it.days.toMask()}" }
 ).joinToString("|")
 
+@Suppress("DestructuringDeclarationWithTooManyEntries")
 internal fun decodeRule(packageName: String, text: String): AppRule {
     val fields = text.split('|', limit = FIELDS)
     val (limit, cap, warn, extra, gates) = fields

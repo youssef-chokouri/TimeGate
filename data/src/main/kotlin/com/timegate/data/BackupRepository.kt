@@ -140,6 +140,7 @@ private fun ruleRows(fields: List<String>): RuleRows {
     )
 }
 
+@Suppress("DestructuringDeclarationWithTooManyEntries")
 private fun dailyRow(fields: List<String>): DailyUsageEntity {
     val (date, packageName) = fields
     val numbers = fields.drop(2).map(String::toLong)
@@ -168,6 +169,7 @@ private fun groupAndPause(fields: List<String>): (Settings) -> Settings {
 
 private fun names(field: String): Set<String> = field.split(',').filter { it.isNotEmpty() }.toSet()
 
+@Suppress("DestructuringDeclarationWithTooManyEntries")
 private fun preferences(fields: List<String>): (Settings) -> Settings {
     val bedtime = fields[0].takeIf { it.isNotEmpty() }?.split(',')?.map(String::toInt)
     val window = bedtime?.let { (start, end, days) -> Window(start, end, daysFromMask(days)) }

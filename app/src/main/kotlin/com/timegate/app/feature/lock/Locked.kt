@@ -61,6 +61,8 @@ private fun PinPrompt(viewModel: LockViewModel, deviceUnlock: Boolean, onUnlocke
     }
 }
 
+// shortcut: deprecated PasswordVisualTransformation, move to SecureTextField when the state-based API is stable.
+@Suppress("DEPRECATION")
 @Composable
 fun PinField(value: String, onChange: (String) -> Unit) {
     OutlinedTextField(

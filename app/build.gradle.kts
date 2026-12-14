@@ -7,7 +7,10 @@ plugins {
 
 android {
     namespace = "com.timegate.app"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    // Compose 1.13 needs API 37.1 (see DECISIONS.md); targetSdk stays 37.
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.timegate.app"
@@ -38,6 +41,8 @@ android {
         warningsAsErrors = true
         // These fire whenever a newer version ships, which would break CI with no code change.
         disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+        // mipmap-anydpi-v26 must stay: the unversioned folder drops the icon because of <monochrome> (API 33).
+        disable += "ObsoleteSdkInt"
     }
 }
 

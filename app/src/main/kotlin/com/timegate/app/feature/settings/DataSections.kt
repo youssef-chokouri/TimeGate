@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -42,12 +43,14 @@ internal fun HistorySection(viewModel: SettingsViewModel, onReport: () -> Unit) 
             OutlinedButton(
                 onClick = { viewModel.change { it.copy(retentionDays = days) } },
                 enabled = settings.retentionDays != days
-            ) { Text(stringResource(R.string.days, days)) }
+            ) { Text(pluralStringResource(R.plurals.days, days, days)) }
         }
     }
 }
 
 /** Encrypted backup to a file the user picks. Restoring is off in strict mode: it could loosen rules. */
+// shortcut: deprecated PasswordVisualTransformation, move to SecureTextField when the state-based API is stable.
+@Suppress("DEPRECATION")
 @Composable
 internal fun BackupSection(viewModel: SettingsViewModel, strict: Boolean) {
     var passphrase by remember { mutableStateOf("") }

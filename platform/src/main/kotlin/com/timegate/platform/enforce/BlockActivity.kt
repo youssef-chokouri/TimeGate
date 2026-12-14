@@ -85,8 +85,9 @@ class BlockActivity : Activity() {
     }
 
     private fun Intent.blockedApp(): BlockedApp? {
-        val packageName = getStringExtra(PACKAGE) ?: return null
-        val reason = BlockReason.valueOf(getStringExtra(REASON) ?: return null)
+        val packageName = getStringExtra(PACKAGE)
+        val reason = getStringExtra(REASON)?.let(BlockReason::valueOf)
+        if (packageName == null || reason == null) return null
         val nextOpen = getLongExtra(NEXT_OPEN, NONE).takeIf { it != NONE }?.let(Instant::ofEpochMilli)
         val block = Decision.Block(reason, Instant.ofEpochMilli(getLongExtra(UNTIL, 0)), nextOpen)
         val canAddTime = getBooleanExtra(CAN_ADD_TIME, false)

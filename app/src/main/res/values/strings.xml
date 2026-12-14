@@ -144,7 +144,10 @@
     <string name="ongoing_notification">Show today\'s time in a notification</string>
     <string name="weekly_report">Weekly report on Mondays</string>
     <string name="keep_history">Keep history for:</string>
-    <string name="days">%1$d days</string>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="backup_title">Backup</string>
     <string name="backup_body">Rules, focus, bedtime and daily totals, locked with a password. Without the password the file cannot be opened.</string>
     <string name="passphrase_label">Password (8 characters or more)</string>

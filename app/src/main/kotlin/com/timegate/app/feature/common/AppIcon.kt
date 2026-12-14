@@ -1,7 +1,6 @@
 package com.timegate.app.feature.common
 
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +12,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 
 private const val ICON_PX = 96
 private val ICON_SIZE = 40.dp
@@ -32,7 +32,7 @@ fun AppIcon(packageName: String) {
 
 private fun loadIcon(manager: PackageManager, packageName: String): ImageBitmap? = try {
     val drawable = manager.getApplicationIcon(packageName)
-    val bitmap = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(ICON_PX, ICON_PX)
     drawable.setBounds(0, 0, ICON_PX, ICON_PX)
     drawable.draw(Canvas(bitmap))
     bitmap.asImageBitmap()
