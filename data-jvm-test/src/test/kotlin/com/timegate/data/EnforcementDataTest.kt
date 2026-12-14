@@ -7,6 +7,7 @@ import java.nio.file.Path
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -58,4 +59,36 @@ class EnforcementDataTest : DatabaseTest() {
         assertTrue(enforcementData(settings, local(DAY, 10)).modes().strict)
         assertFalse(enforcementData(settings, local(NEXT_DAY, 7)).modes().strict)
     }
+
+    @Test
+    fun `homeZone is set only in strict mode, with automatic zone off and a valid zone id`() = blocking {
+        val settings = newSettings()
+        var autoZone = false
+        val data = EnforcementData(
+            RoomUsageStore(db) { PARIS },
+            FocusRepository(db),
+            settings,
+            Clock.fixed(local(DAY, 10), PARIS)
+        ) { autoZone }
+        val cases = listOf(
+            HomeZoneRow(strictOn = true, homeZone = "Europe/Paris", autoZone = false, expected = PARIS),
+            HomeZoneRow(strictOn = true, homeZone = "Europe/Paris", autoZone = true, expected = null),
+            HomeZoneRow(strictOn = false, homeZone = "Europe/Paris", autoZone = false, expected = null),
+            HomeZoneRow(strictOn = true, homeZone = "Not/AZone", autoZone = false, expected = null),
+            HomeZoneRow(strictOn = true, homeZone = null, autoZone = false, expected = null)
+        )
+
+        cases.forEach { row ->
+            settings.update { Settings(strictOn = row.strictOn, homeZone = row.homeZone) }
+            autoZone = row.autoZone
+            assertEquals(row.expected, data.modes().homeZone, row.toString())
+        }
+    }
 }
+
+private data class HomeZoneRow(
+    val strictOn: Boolean,
+    val homeZone: String?,
+    val autoZone: Boolean,
+    val expected: ZoneId?
+)

@@ -87,12 +87,12 @@ class Enforcer(
         }
         refresh()
         val now = clock.instant()
-        val zoneId = zone()
+        val modes = store.modes()
+        val zoneId = modes.homeZone ?: zone()
         val today = quotaDay(now.atZone(zoneId).toLocalDate(), zoneId)
         val sessions = store.sessions(today.start - LOOK_BACK, today.end)
         val running = sessions.filter { it.end == null }.map { it.packageName }
         val rules = store.rules().associateBy { it.packageName }
-        val modes = store.modes()
 
         val context = Context(modes, sessions, today, now, zoneId)
         val blocked = mutableListOf<BlockedApp>()
@@ -138,7 +138,7 @@ class Enforcer(
         // Extra time only helps against the daily limit.
         val canAdd = block.reason == BlockReason.QUOTA_REACHED &&
             rule != null &&
-            mayAddTime(rule, context.now, context.modes.strict)
+            mayAddTime(rule, context.now, context.modes)
         val canTakeBreak = block.reason == BlockReason.FOCUS && !context.modes.strict
         return BlockedApp(packageName, block, canAdd, canTakeBreak)
     }
@@ -148,7 +148,7 @@ class Enforcer(
         val rule = store.rules().firstOrNull { it.packageName == packageName }
         val allowed = amount in EXTRA_TIME_OPTIONS &&
             rule != null &&
-            mayAddTime(rule, clock.instant(), store.modes().strict)
+            mayAddTime(rule, clock.instant(), store.modes())
         if (allowed) store.log(packageName, clock.instant(), EnforcementAction.EXTEND, amount)
         allowed
     }
@@ -168,9 +168,9 @@ class Enforcer(
         return Warning(packageName, allow.validUntil, allow.inOpenGate)
     }
 
-    private suspend fun mayAddTime(rule: AppRule, now: Instant, strict: Boolean): Boolean {
-        val zoneId = zone()
+    private suspend fun mayAddTime(rule: AppRule, now: Instant, modes: Modes): Boolean {
+        val zoneId = modes.homeZone ?: zone()
         val lastUsed = store.lastExtraTimeAt(rule.packageName)?.atZone(zoneId)?.toLocalDate()
-        return rule.extraTimeEnabled && canRequestExtraTime(lastUsed, now.atZone(zoneId).toLocalDate(), strict)
+        return rule.extraTimeEnabled && canRequestExtraTime(lastUsed, now.atZone(zoneId).toLocalDate(), modes.strict)
     }
 }

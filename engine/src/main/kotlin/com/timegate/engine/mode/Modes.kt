@@ -30,7 +30,9 @@ data class Modes(
     val focusOn: Boolean = false,
     val focusWindows: List<Window> = emptyList(),
     val breakUntil: Instant? = null,
-    val bedtime: Window? = null
+    val bedtime: Window? = null,
+    /** Set in strict mode with automatic time zone off: the zone that decides days and gates. */
+    val homeZone: ZoneId? = null
 )
 
 fun bedtimeActive(modes: Modes, now: Instant, zone: ZoneId): Boolean =

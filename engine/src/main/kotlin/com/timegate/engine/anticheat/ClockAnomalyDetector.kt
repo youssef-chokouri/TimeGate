@@ -6,7 +6,7 @@ import java.time.Instant
 private val MAX_DRIFT = Duration.ofMinutes(2)
 
 /** A wall-clock reading paired with the monotonic time at which it was taken. */
-data class ClockAnchor(val wall: Instant, val elapsed: Duration)
+data class ClockAnchor(val wall: Instant, val elapsed: Duration, val boot: Int = 0)
 
 /** [now] is the time enforcement must use. */
 data class TrustedTime(val now: Instant, val anomaly: Boolean)

@@ -34,7 +34,9 @@ data class Settings(
     val ongoingNotification: Boolean = false,
     val weeklyReport: Boolean = true,
     val reportShownAt: Instant? = null,
-    val prunedAt: Instant? = null
+    val prunedAt: Instant? = null,
+    /** The time zone id when strict mode was switched on. */
+    val homeZone: String? = null
 ) {
     fun strictAt(now: Instant): Boolean = strictOn && (strictOffAt == null || now < strictOffAt)
 }
@@ -68,7 +70,8 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         ongoingNotification = stored[ONGOING] == true,
         weeklyReport = stored[WEEKLY_REPORT] != false,
         reportShownAt = stored[REPORT_SHOWN_AT]?.let(Instant::ofEpochMilli),
-        prunedAt = stored[PRUNED_AT]?.let(Instant::ofEpochMilli)
+        prunedAt = stored[PRUNED_AT]?.let(Instant::ofEpochMilli),
+        homeZone = stored[HOME_ZONE]
     )
 
     private fun write(stored: MutablePreferences, settings: Settings) {
@@ -86,6 +89,7 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         stored[WEEKLY_REPORT] = settings.weeklyReport
         stored.put(REPORT_SHOWN_AT, settings.reportShownAt?.toEpochMilli())
         stored.put(PRUNED_AT, settings.prunedAt?.toEpochMilli())
+        stored.put(HOME_ZONE, settings.homeZone)
     }
 
     private fun <T> MutablePreferences.put(key: Preferences.Key<T>, value: T?) {
@@ -113,5 +117,6 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         val WEEKLY_REPORT = booleanPreferencesKey("weekly_report")
         val REPORT_SHOWN_AT = longPreferencesKey("report_shown_at")
         val PRUNED_AT = longPreferencesKey("pruned_at")
+        val HOME_ZONE = stringPreferencesKey("home_zone")
     }
 }
