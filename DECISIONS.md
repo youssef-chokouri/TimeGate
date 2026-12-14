@@ -42,3 +42,9 @@
 | 2026-12-14 | Where are notification access and Do Not Disturb access asked? | On the dashboard and bedtime screens, not in the setup checklist. | Asked where they are used. |
 | 2026-12-14 | Settings for retention, ongoing notification, widget? | Phase 6, with those features. Warning time is set per app. | They belong to Phase 6. |
 | 2026-12-14 | New library. | `androidx.annotation` in `:platform`. | Marks the Android 11 biometric call for the compiler and lint. |
+| 2026-12-14 | PLAN §10: widget with Glance? | Plain Android `RemoteViews` widget. | Three lines of text need no new library. |
+| 2026-12-14 | PLAN §6: separate day-close, retention and weekly report workers? | The 15-minute ingestion job also does clean-up (once a day) and the weekly report. Daily totals were already saved by ingestion. | One job instead of four. The report can arrive up to 15 minutes after 09:00. |
+| 2026-12-14 | Weekly report day and time, and "gates honored"? | Monday 09:00, not configurable. Shows how many times apps were blocked. Not sent in the first week. | A setting nobody changes is not worth a screen; blocks are what is recorded. |
+| 2026-12-14 | PLAN §12: export as AES-GCM JSON? | AES-GCM, but the content is tab-separated lines. It holds rules, focus, bedtime, preferences and daily totals, not single sessions, PIN or strict mode. | No JSON library needed. Restoring must not change protection. |
+| 2026-12-14 | Restore in strict mode? | Not possible. | A restored file could loosen rules at once. |
+| 2026-12-14 | How fresh are the widget and ongoing notification? | Updated every 15 minutes, at gate openings, bedtime edges and after changes. The widget shows the next gate opening. | Live updates would need a running service. |

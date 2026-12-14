@@ -83,3 +83,11 @@ Known gaps:
 - No "start when charging" for bedtime, no dim-screen fallback for grayscale.
 - Strict mode does not cover TimeGate's own App info page.
 - App lists have no icons.
+
+## Phase 6 — Extras
+- [x] Weekly report, retention and backup logic, with tests
+- [x] History clean-up and encrypted backup in the database layer, with tests
+- [x] Widget, ongoing notification, weekly report notification
+- [x] Report screen and the new settings
+
+Widget, notifications, report screen and backup buttons are linted but not yet compiled (no SDK).
