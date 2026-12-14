@@ -12,7 +12,7 @@ Phases follow the implementation prompt; scope and estimates in `docs/PLAN.md` Â
 
 ## Open items / TODOs
 - Move `PinField` and `BackupSection` from `PasswordVisualTransformation` (deprecated, suppressed) to `SecureTextField`.
-- Run the app on the emulator (`kl_test`) and test permissions, gates and the block screen.
+- Test on the emulator beyond the first screens (2026-12-14: launches, onboarding shows, no crash): permissions, gates, block screen.
 
 ## Phase 1 â€” Domain core
 - [x] Models, interval math, gate expansion
@@ -100,7 +100,7 @@ Widget, notifications, report screen and backup buttons are linted but not yet c
 - [x] Play policy texts in docs/play-policy.md
 
 All phases are written. Home build done 2026-12-14: `assembleDebug test ktlintCheck detekt lintDebug assembleRelease`
-all pass with zero warnings. Next: run it on the emulator.
+all pass with zero warnings. The debug app launches on the emulator and shows onboarding.
 
 Known gaps:
 - Picture-in-picture windows are not counted or blocked.
