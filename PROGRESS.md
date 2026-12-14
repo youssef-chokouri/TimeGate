@@ -91,3 +91,16 @@ Known gaps:
 - [x] Report screen and the new settings
 
 Widget, notifications, report screen and backup buttons are linted but not yet compiled (no SDK).
+
+## Phase 7 — Hardening
+- [x] Trusted clock, shifted usage events, home zone in strict mode, with tests
+- [x] Android: use the trusted clock everywhere, clock warning, service watchdog
+- [x] R8 rules for release builds
+- [x] Play policy texts in docs/play-policy.md
+
+All phases are written. The Android code has never been compiled: build at home next
+(`./gradlew assembleDebug`, then `lintDebug`, then a release build to check the R8 setup).
+
+Known gaps:
+- Picture-in-picture windows are not counted or blocked.
+- A wrong clock set before a reboot is trusted after it.
