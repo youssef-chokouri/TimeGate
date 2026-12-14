@@ -8,3 +8,4 @@ captures/
 .claude/settings.local.json
 engine/bin/
 data-jvm-test/bin/
+.superpowers/
