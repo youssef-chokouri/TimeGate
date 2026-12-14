@@ -134,7 +134,7 @@ private fun NavGraphBuilder.main(navController: NavHostController) {
     val openApp: (String) -> Unit = { navController.navigate("$DETAIL/$it") }
     composable(DASHBOARD) { DashboardScreen(hiltViewModel(), openApp) }
     composable(APPS) { AppsScreen(hiltViewModel(), openApp) { navController.navigate(GROUP) } }
-    composable(GROUP) { Locked { GroupScreen(hiltViewModel()) } }
+    composable(GROUP) { Locked { GroupScreen(hiltViewModel()) { navController.popBackStack() } } }
     composable("$DETAIL/{$PACKAGE_ARG}") {
         AppDetailScreen(hiltViewModel(), { navController.popBackStack() }) { navController.navigate("$EDIT/$it") }
     }
