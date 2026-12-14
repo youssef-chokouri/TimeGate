@@ -28,6 +28,7 @@ import com.timegate.app.feature.common.PACKAGE_ARG
 import com.timegate.app.feature.dashboard.DashboardScreen
 import com.timegate.app.feature.focus.FocusScreen
 import com.timegate.app.feature.gateeditor.GateEditorScreen
+import com.timegate.app.feature.group.GroupScreen
 import com.timegate.app.feature.lock.Locked
 import com.timegate.app.feature.onboarding.AutostartScreen
 import com.timegate.app.feature.onboarding.GatesIntroScreen
@@ -49,6 +50,7 @@ private const val BEDTIME = "bedtime"
 private const val DETAIL = "detail"
 private const val EDIT = "edit"
 private const val REPORT = "report"
+private const val GROUP = "group"
 
 /** The bottom bar tabs: route to label. */
 private val TABS = listOf(
@@ -114,7 +116,8 @@ private fun NavGraphBuilder.onboarding(navController: NavHostController) {
 private fun NavGraphBuilder.main(navController: NavHostController) {
     val openApp: (String) -> Unit = { navController.navigate("$DETAIL/$it") }
     composable(DASHBOARD) { DashboardScreen(hiltViewModel(), openApp) }
-    composable(APPS) { AppsScreen(hiltViewModel(), openApp) }
+    composable(APPS) { AppsScreen(hiltViewModel(), openApp) { navController.navigate(GROUP) } }
+    composable(GROUP) { Locked { GroupScreen(hiltViewModel()) } }
     composable("$DETAIL/{$PACKAGE_ARG}") {
         AppDetailScreen(hiltViewModel()) { navController.navigate("$EDIT/$it") }
     }

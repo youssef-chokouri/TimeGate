@@ -14,6 +14,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 private const val PACKAGE = "package"
+private const val PAUSE = "pause"
 private const val REASON = "reason"
 private const val UNTIL = "until"
 private const val NEXT_OPEN = "next_open"
@@ -21,7 +22,7 @@ private const val CAN_ADD_TIME = "can_add_time"
 private const val CAN_TAKE_BREAK = "can_take_break"
 private const val NONE = -1L
 
-/** Block screen for fallback mode, when there is no accessibility service to draw an overlay. */
+/** Block and pause screens for fallback mode, when there is no accessibility service to draw an overlay. */
 class BlockActivity : Activity() {
     private val scope = MainScope()
 
@@ -32,7 +33,14 @@ class BlockActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         render(intent)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Leaving the pause screen drops it, so coming back to the app asks again.
+        if (intent.hasExtra(PAUSE)) finish()
     }
 
     override fun onDestroy() {
@@ -41,6 +49,7 @@ class BlockActivity : Activity() {
     }
 
     private fun render(intent: Intent) {
+        intent.getStringExtra(PAUSE)?.let { return renderPause(it) }
         val app = intent.blockedApp() ?: return finish()
         val host = applicationContext as TimeGateHost
         fun thenClose(work: suspend () -> Unit) {
@@ -55,6 +64,17 @@ class BlockActivity : Activity() {
             takeBreak = { thenClose { host.takeBreak() } }
         )
         setContentView(blockView(this, app, actions))
+    }
+
+    private fun renderPause(packageName: String) {
+        val host = applicationContext as TimeGateHost
+        val open: () -> Unit = {
+            scope.launch {
+                host.enforcer.passPause(packageName)
+                finish()
+            }
+        }
+        setContentView(pauseView(this, packageName, open, ::goHome))
     }
 
     private fun goHome() {
@@ -74,6 +94,10 @@ class BlockActivity : Activity() {
     }
 
     internal companion object {
+        fun pauseIntent(context: Context, packageName: String): Intent = Intent(context, BlockActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .putExtra(PAUSE, packageName)
+
         fun intent(context: Context, app: BlockedApp): Intent = Intent(context, BlockActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             .putExtra(PACKAGE, app.packageName)

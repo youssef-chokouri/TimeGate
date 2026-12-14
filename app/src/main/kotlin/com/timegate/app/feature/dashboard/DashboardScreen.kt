@@ -17,13 +17,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.timegate.app.R
+import com.timegate.app.feature.common.AppIcon
 import com.timegate.app.feature.common.BarChart
 import com.timegate.app.feature.common.Overview
 import com.timegate.app.feature.common.OverviewViewModel
@@ -66,6 +69,7 @@ private fun TodaySummary(data: Overview) {
         .filter { data.rules[it.packageName]?.rule?.dailyLimit != null }
         .fold(Duration.ZERO) { sum, app -> sum + app.usage.counted }
     Text(durationText(total.toMinutes()), style = MaterialTheme.typography.displaySmall)
+    data.streak?.takeIf { it > 0 }?.let { Text(pluralStringResource(R.plurals.streak_days, it, it)) }
     if (!limit.isZero) {
         CircularProgressIndicator(progress = { counted.toMillis().toFloat() / limit.toMillis() })
         Text(
@@ -117,13 +121,20 @@ private fun TopApps(data: Overview, week: Boolean, onApp: (String) -> Unit) {
     val max = used.firstOrNull()?.value?.toMillis()?.coerceAtLeast(1) ?: return
     Text(stringResource(R.string.top_apps), style = MaterialTheme.typography.titleMedium)
     used.forEach { (packageName, time) ->
-        Column(Modifier.fillMaxWidth().clickable { onApp(packageName) }.padding(vertical = 4.dp)) {
-            Text(stringResource(R.string.app_time, data.label(packageName), durationText(time.toMinutes())))
-            LinearProgressIndicator(
-                progress = { time.toMillis().toFloat() / max },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(statusText(data, packageName), style = MaterialTheme.typography.labelMedium)
+        Row(
+            Modifier.fillMaxWidth().clickable { onApp(packageName) }.padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppIcon(packageName)
+            Column {
+                Text(stringResource(R.string.app_time, data.label(packageName), durationText(time.toMinutes())))
+                LinearProgressIndicator(
+                    progress = { time.toMillis().toFloat() / max },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(statusText(data, packageName), style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
 }
@@ -131,8 +142,7 @@ private fun TopApps(data: Overview, week: Boolean, onApp: (String) -> Unit) {
 /** "Blocked", "Gate open until 20:00", "Limit 1 h" or nothing. */
 @Composable
 fun statusText(data: Overview, packageName: String): String {
-    val rule = data.rules[packageName]?.rule ?: return ""
-    val limit = rule.dailyLimit
+    val limit = data.rules[packageName]?.rule?.dailyLimit
     return when (val decision = data.decision(packageName)) {
         is Decision.Block -> stringResource(R.string.status_blocked)
         is Decision.Allow -> when {
@@ -141,7 +151,9 @@ fun statusText(data: Overview, packageName: String): String {
 
             limit != null -> stringResource(R.string.status_limit, durationText(limit.toMinutes()))
 
-            else -> stringResource(R.string.status_has_gates)
+            data.rules[packageName] != null -> stringResource(R.string.status_has_gates)
+
+            else -> ""
         }
 
         null -> ""

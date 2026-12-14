@@ -1,15 +1,21 @@
 package com.timegate.app.feature.common
 
 import com.timegate.data.RuleRepository
+import com.timegate.data.SettingsStore
 import com.timegate.data.Stats
 import com.timegate.data.StatsRepository
 import com.timegate.data.StoredRule
 import com.timegate.engine.decision.Decision
 import com.timegate.engine.decision.evaluate
 import com.timegate.engine.ingest.IngestUsage
+import com.timegate.engine.model.AppRule
+import com.timegate.engine.model.GroupLimit
 import com.timegate.engine.quota.DailyTotals
 import com.timegate.engine.quota.dailyTotals
+import com.timegate.engine.quota.sharedLeft
+import com.timegate.engine.stats.STREAK_WINDOW_DAYS
 import com.timegate.engine.stats.hourlyUsage
+import com.timegate.engine.stats.streak
 import com.timegate.engine.time.quotaDay
 import java.time.Clock
 import java.time.Duration
@@ -38,7 +44,10 @@ data class Overview(
     val today: Stats,
     val week: Stats,
     val rules: Map<String, StoredRule>,
-    val labels: Map<String, String>
+    val labels: Map<String, String>,
+    val group: GroupLimit?,
+    /** Good days in a row; null without any limit. */
+    val streak: Int?
 ) {
     fun label(packageName: String): String = rules[packageName]?.label ?: labels[packageName] ?: packageName
 
@@ -48,9 +57,13 @@ data class Overview(
         return hourlyUsage(days.last().date, sessions, zone, now)
     }
 
-    /** What the rule says right now; null for apps without a rule. */
-    fun decision(packageName: String): Decision? =
-        rules[packageName]?.let { evaluate(it.rule, week.sessions, now, zone) }
+    /** What the rule and the group limit say right now; null for apps with neither. */
+    fun decision(packageName: String): Decision? {
+        val inGroup = group?.apps?.contains(packageName) == true
+        val rule = rules[packageName]?.rule ?: AppRule(packageName).takeIf { inGroup }
+        val left = sharedLeft(packageName, group, rules.values.map { it.rule }, week.sessions, now, zone)
+        return rule?.let { evaluate(it, week.sessions, now, zone, sharedLeft = left) }
+    }
 }
 
 class UsageLoader @Inject constructor(
@@ -58,6 +71,7 @@ class UsageLoader @Inject constructor(
     private val stats: StatsRepository,
     private val rules: RuleRepository,
     private val catalog: AppCatalog,
+    private val settings: SettingsStore,
     private val clock: Clock
 ) {
     suspend fun load(): Overview = withContext(Dispatchers.Default) {
@@ -71,6 +85,8 @@ class UsageLoader @Inject constructor(
         val week = stats.stats(quotaDay(dates.first(), zone).start, todayRange.end)
         val stored = rules.rules().first().associateBy { it.rule.packageName }
         val active = stored.values.map { it.rule }
+        val group = settings.settings.first().group()
+        val history = stats.stats(quotaDay(today.minusDays(STREAK_WINDOW_DAYS), zone).start, todayRange.end)
         Overview(
             now = now,
             zone = zone,
@@ -78,7 +94,9 @@ class UsageLoader @Inject constructor(
             today = stats.stats(todayRange.start, todayRange.end),
             week = week,
             rules = stored,
-            labels = catalog.apps()
+            labels = catalog.apps(),
+            group = group,
+            streak = streak(today, history.sessions, active, group, zone, now)
         )
     }
 }

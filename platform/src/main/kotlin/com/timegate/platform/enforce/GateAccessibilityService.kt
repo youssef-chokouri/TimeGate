@@ -14,7 +14,7 @@ import kotlinx.coroutines.cancel
 class GateAccessibilityService : AccessibilityService() {
     private val scope = MainScope()
     private var overlay: View? = null
-    private val runner by lazy { EnforcementRunner(this, scope, ::block, ::removeOverlay) }
+    private val runner by lazy { EnforcementRunner(this, scope, ::block, ::pause, ::removeOverlay) }
 
     override fun onServiceConnected() {
         isConnected = true
@@ -44,7 +44,21 @@ class GateAccessibilityService : AccessibilityService() {
         removeOverlay()
         performGlobalAction(GLOBAL_ACTION_HOME)
         val actions = BlockActions(::removeOverlay, { runner.addExtraTime(app.packageName, it) }, runner::takeBreak)
-        val view = blockView(this, app, actions)
+        cover(blockView(this, app, actions))
+    }
+
+    // The app stays in front, behind the overlay: "Open" only has to remove it.
+    private fun pause(packageName: String) {
+        removeOverlay()
+        val close = {
+            removeOverlay()
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            Unit
+        }
+        cover(pauseView(this, packageName, { runner.passPause(packageName) }, close))
+    }
+
+    private fun cover(view: View) {
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,

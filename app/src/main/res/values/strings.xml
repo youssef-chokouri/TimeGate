@@ -153,4 +153,17 @@
     <string name="backup_saved">Backup saved.</string>
     <string name="backup_restored">Backup restored.</string>
     <string name="backup_failed">That did not work. Check the password and the file.</string>
+
+    <string name="group_title">Group and pause</string>
+    <string name="group_help">Group: these apps share one daily limit. Pause: wait 10 seconds before the app opens.</string>
+    <string name="group_no_limit">Shared limit: none</string>
+    <string name="group_limit">Shared limit: %1$s</string>
+    <string name="group_less">− 15 min</string>
+    <string name="group_more">+ 15 min</string>
+    <string name="chip_group">Group</string>
+    <string name="chip_pause">Pause</string>
+    <plurals name="streak_days">
+        <item quantity="one">%1$d day in a row under your limits</item>
+        <item quantity="other">%1$d days in a row under your limits</item>
+    </plurals>
 </resources>

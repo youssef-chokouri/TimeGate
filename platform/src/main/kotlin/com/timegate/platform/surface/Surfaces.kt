@@ -11,6 +11,8 @@ import android.widget.RemoteViews
 import com.timegate.engine.enforce.nextOpenings
 import com.timegate.engine.quota.dailyTotals
 import com.timegate.engine.report.topApps
+import com.timegate.engine.stats.STREAK_WINDOW_DAYS
+import com.timegate.engine.stats.streak
 import com.timegate.engine.time.quotaDay
 import com.timegate.platform.R
 import com.timegate.platform.TimeGateHost
@@ -69,18 +71,25 @@ object Surfaces {
         val gate = next?.let {
             context.getString(R.string.widget_next_gate, context.appLabel(it.packageName), context.timeLabel(it.at))
         }
-        return Summary(context.getString(R.string.widget_today, context.duration(total)), apps, gate.orEmpty())
+        val from = quotaDay(date.minusDays(STREAK_WINDOW_DAYS), zone).start
+        val history = host.statsRepository.stats(from, day.end).sessions
+        val group = host.settingsStore.settings.first().group()
+        val days = streak(date, history, rules, group, zone, now)?.takeIf { it > 0 }
+        val good = days?.let { context.resources.getQuantityString(R.plurals.widget_streak, it, it) }
+        val title = context.getString(R.string.widget_today, context.duration(total))
+        return Summary(title, good.orEmpty(), apps, gate.orEmpty())
     }
 
     private fun widgetViews(context: Context, summary: Summary) =
         RemoteViews(context.packageName, R.layout.widget).apply {
             setTextViewText(R.id.widget_total, summary.total)
+            setTextViewText(R.id.widget_streak, summary.streak)
             setTextViewText(R.id.widget_apps, summary.apps)
             setTextViewText(R.id.widget_gate, summary.nextGate)
             setOnClickPendingIntent(R.id.widget_root, context.appIntent())
         }
 
-    private class Summary(val total: String, val apps: String, val nextGate: String)
+    private class Summary(val total: String, val streak: String, val apps: String, val nextGate: String)
 }
 
 class TimeGateWidget : AppWidgetProvider() {

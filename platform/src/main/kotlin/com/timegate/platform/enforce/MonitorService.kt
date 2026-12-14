@@ -23,7 +23,15 @@ private const val POLL_MS = 1_000L
 /** Fallback when the accessibility service is off: looks at new usage events once a second while the screen is on. */
 class MonitorService : Service() {
     private val scope = MainScope()
-    private val runner by lazy { EnforcementRunner(this, scope, { startActivity(BlockActivity.intent(this, it)) }, {}) }
+    private val runner by lazy {
+        EnforcementRunner(
+            this,
+            scope,
+            { startActivity(BlockActivity.intent(this, it)) },
+            { startActivity(BlockActivity.pauseIntent(this, it)) },
+            {}
+        )
+    }
     private var polling = false
 
     override fun onBind(intent: Intent?): IBinder? = null

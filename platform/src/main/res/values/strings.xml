@@ -42,4 +42,15 @@
     <string name="gate_open_body">Open until %1$s.</string>
     <string name="monitor_title">TimeGate is watching your limits</string>
     <string name="monitor_body">Turn on the accessibility service to block apps faster.</string>
+
+    <string name="block_group_title">Shared limit reached</string>
+    <string name="block_group_body">Your group of apps has no time left. %1$s unlocks at %2$s.</string>
+    <string name="pause_title">Open %1$s?</string>
+    <string name="pause_body">Wait a moment. Do you really want it now?</string>
+    <string name="action_open">Open</string>
+    <string name="action_open_in">Open (%1$d)</string>
+    <plurals name="widget_streak">
+        <item quantity="one">%1$d good day in a row</item>
+        <item quantity="other">%1$d good days in a row</item>
+    </plurals>
 </resources>
