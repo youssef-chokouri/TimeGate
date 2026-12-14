@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 data class RuleWithGates(
     @Embedded val rule: AppRuleEntity,
-    @Relation(parentColumn = "id", entityColumn = "rule_id") val gates: List<GateEntity>,
+    @Relation(parentColumn = "id", entityColumn = "rule_id") val gates: List<GateEntity>
 )
 
 @Dao
@@ -38,6 +38,10 @@ interface RuleDao {
     @Transaction
     @Query("SELECT * FROM app_rule")
     fun rules(): Flow<List<RuleWithGates>>
+
+    @Transaction
+    @Query("SELECT * FROM app_rule")
+    suspend fun allRules(): List<RuleWithGates>
 
     /** Returns the rule id. `rule.id` must be the existing id when the package already has a rule. */
     @Transaction
@@ -76,6 +80,30 @@ interface UsageDao {
     @Upsert
     suspend fun setCursor(cursor: IngestCursorEntity)
 
+    @Query("DELETE FROM usage_session WHERE source = 'EVENTS' AND start_at >= :from AND start_at < :to")
+    suspend fun deleteEventSessions(from: Long, to: Long)
+
+    @Query("DELETE FROM device_event WHERE type = 'UNLOCK' AND at >= :from AND at < :to")
+    suspend fun deleteUnlocks(from: Long, to: Long)
+
+    @Insert
+    suspend fun insertDeviceEvents(events: List<DeviceEventEntity>)
+
+    @Transaction
+    suspend fun replaceFromEvents(
+        from: Long,
+        to: Long,
+        sessions: List<UsageSessionEntity>,
+        unlocks: List<DeviceEventEntity>,
+        cursor: IngestCursorEntity
+    ) {
+        deleteEventSessions(from, to)
+        deleteUnlocks(from, to)
+        upsertSessions(sessions)
+        insertDeviceEvents(unlocks)
+        setCursor(cursor)
+    }
+
     @Query("DELETE FROM usage_session WHERE end_at < :before")
     suspend fun pruneSessions(before: Long)
 
@@ -99,7 +127,7 @@ interface EventDao {
 
     @Query(
         "SELECT COUNT(*) FROM notification_event " +
-            "WHERE package_name = :packageName AND posted_at >= :from AND posted_at < :to",
+            "WHERE package_name = :packageName AND posted_at >= :from AND posted_at < :to"
     )
     suspend fun countNotifications(packageName: String, from: Long, to: Long): Int
 

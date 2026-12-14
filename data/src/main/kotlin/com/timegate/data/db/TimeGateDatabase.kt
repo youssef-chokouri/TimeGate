@@ -16,9 +16,9 @@ import androidx.room.RoomDatabase
         FocusScheduleEntity::class,
         FocusAppEntity::class,
         EnforcementLogEntity::class,
-        IngestCursorEntity::class,
+        IngestCursorEntity::class
     ],
-    version = 1,
+    version = 1
 )
 abstract class TimeGateDatabase : RoomDatabase() {
     abstract fun ruleDao(): RuleDao

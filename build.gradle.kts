@@ -20,4 +20,9 @@ subprojects {
         buildUponDefaultConfig = true
         config.setFrom(rootProject.file("config/detekt/detekt.yml"))
     }
+
+    // Code written by Room and Hilt is not ours to format. The extension's filter misses KSP folders.
+    tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask>().configureEach {
+        exclude { "generated" in it.file.path }
+    }
 }

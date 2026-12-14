@@ -31,6 +31,6 @@ kotlin {
 
 dependencies {
     implementation(project(":engine"))
-    implementation(libs.androidx.room.runtime)
+    api(libs.androidx.room.runtime) // the app builds the database
     ksp(libs.androidx.room.compiler)
 }

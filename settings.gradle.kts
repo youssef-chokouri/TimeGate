@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "TimeGate"
 
-include(":engine")
+include(":engine", ":data-jvm-test")
 
 val localSdkDir = file("local.properties").takeIf { it.exists() }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) }.getProperty("sdk.dir") }
