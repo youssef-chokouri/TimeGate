@@ -17,7 +17,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
-enum class BlockReason { CLOSED_GATE, GATE_CAP_REACHED, QUOTA_REACHED, FOCUS, BEDTIME }
+enum class BlockReason { CLOSED_GATE, GATE_CAP_REACHED, QUOTA_REACHED, FOCUS, BEDTIME, GROUP_LIMIT_REACHED }
 
 sealed interface Decision {
     /**
@@ -34,21 +34,27 @@ sealed interface Decision {
 private val LOOK_BACK = Duration.ofDays(2)
 private val LOOK_AHEAD = Duration.ofDays(8)
 
-/** [extraTime] is what the user added to today's limit with the extra-time button. */
+/**
+ * [extraTime] is what the user added to today's limit with the extra-time button.
+ * [sharedLeft] is what is left of the group limit; null for apps outside the group.
+ */
+@Suppress("LongParameterList") // plain inputs of one pure calculation
 fun evaluate(
     rule: AppRule,
     sessions: List<UsageSession>,
     now: Instant,
     zone: ZoneId,
-    extraTime: Duration = Duration.ZERO
-): Decision = Evaluation(rule, sessions, now, zone, extraTime).decide()
+    extraTime: Duration = Duration.ZERO,
+    sharedLeft: Duration? = null
+): Decision = Evaluation(rule, sessions, now, zone, extraTime, sharedLeft).decide()
 
 private class Evaluation(
     private val rule: AppRule,
     private val sessions: List<UsageSession>,
     private val now: Instant,
     private val zone: ZoneId,
-    private val extraTime: Duration
+    private val extraTime: Duration,
+    private val sharedLeft: Duration?
 ) {
     private val gates: List<GateInstance> =
         expandGates(rule.gates, Interval(now - LOOK_BACK, now + LOOK_AHEAD), zone)
@@ -85,12 +91,16 @@ private class Evaluation(
         val midnight = quotaDay(today, zone).end
         val nextOpen = open.firstOrNull { it.start > now }?.start
         val nextClosed = closed.firstOrNull { it.start > now }?.start
-        val left = rule.dailyLimit?.let { it + extraTime - usageOn(today, sessions, rule, zone, now).counted }
+        val ownLeft = rule.dailyLimit?.let { it + extraTime - usageOn(today, sessions, rule, zone, now).counted }
+        val left = listOfNotNull(ownLeft, sharedLeft).minOrNull()
         if (left != null && left <= Duration.ZERO) {
             // The quota lifts at the next gate or midnight, unless a Closed Gate is still running then.
             val quotaLifts = minOf(nextOpen ?: midnight, midnight)
             val until = closed.firstOrNull { quotaLifts in it }?.end ?: quotaLifts
-            return Decision.Block(BlockReason.QUOTA_REACHED, until, nextOpen)
+            // Extra time cannot help against the group limit, so that reason wins.
+            val groupUsedUp = sharedLeft != null && sharedLeft <= Duration.ZERO
+            val reason = if (groupUsedUp) BlockReason.GROUP_LIMIT_REACHED else BlockReason.QUOTA_REACHED
+            return Decision.Block(reason, until, nextOpen)
         }
         val runsOut = left?.let { now + it }
         val validUntil = listOfNotNull(runsOut, nextClosed, nextOpen, midnight).min()

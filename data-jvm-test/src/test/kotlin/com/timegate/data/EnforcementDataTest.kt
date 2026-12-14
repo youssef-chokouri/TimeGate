@@ -3,6 +3,7 @@ package com.timegate.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.timegate.engine.mode.Modes
 import com.timegate.engine.mode.Window
+import com.timegate.engine.model.GroupLimit
 import java.nio.file.Path
 import java.time.Clock
 import java.time.DayOfWeek
@@ -49,6 +50,18 @@ class EnforcementDataTest : DatabaseTest() {
             ),
             EnforcementData(RoomUsageStore(db) { PARIS }, focus, settings, Clock.fixed(local(DAY, 10), PARIS)).modes()
         )
+    }
+
+    @Test
+    fun `C8 modes carry the group limit and the pause apps from the settings`() = blocking {
+        val settings = newSettings()
+        settings.update {
+            Settings(groupApps = setOf(PKG, OTHER_PKG), groupLimit = mins(60), pauseApps = setOf(PKG))
+        }
+        val modes = enforcementData(settings, local(DAY, 10)).modes()
+
+        assertEquals(GroupLimit(setOf(PKG, OTHER_PKG), mins(60)), modes.group)
+        assertEquals(setOf(PKG), modes.pauseApps)
     }
 
     @Test

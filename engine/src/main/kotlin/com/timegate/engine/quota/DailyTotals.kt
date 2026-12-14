@@ -1,8 +1,10 @@
 package com.timegate.engine.quota
 
 import com.timegate.engine.model.AppRule
+import com.timegate.engine.model.GroupLimit
 import com.timegate.engine.model.UsageSession
 import com.timegate.engine.time.quotaDay
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -31,4 +33,36 @@ fun dailyTotals(
         }
         .filter { !it.usage.total.isZero }
         .sortedBy { it.packageName }
+}
+
+/**
+ * What is left today of the [group] limit, or null if [packageName] is not in it. Each member's counted time
+ * uses its own rule, so Open Gate time stays free. Can be negative.
+ */
+@Suppress("LongParameterList") // plain inputs of one pure calculation
+fun sharedLeft(
+    packageName: String,
+    group: GroupLimit?,
+    rules: Collection<AppRule>,
+    sessions: List<UsageSession>,
+    now: Instant,
+    zone: ZoneId
+): Duration? = group?.takeIf { packageName in it.apps }?.let {
+    it.limit - groupCounted(now.atZone(zone).toLocalDate(), it, rules, sessions, zone, now)
+}
+
+/** The members' counted time on [date], added up. */
+@Suppress("LongParameterList") // plain inputs of one pure calculation
+internal fun groupCounted(
+    date: LocalDate,
+    group: GroupLimit,
+    rules: Collection<AppRule>,
+    sessions: List<UsageSession>,
+    zone: ZoneId,
+    now: Instant
+): Duration {
+    val byPackage = rules.associateBy { it.packageName }
+    return group.apps.fold(Duration.ZERO) { sum, app ->
+        sum + usageOn(date, sessions, byPackage[app] ?: AppRule(app), zone, now).counted
+    }
 }

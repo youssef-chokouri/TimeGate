@@ -25,6 +25,8 @@ class EnforcementData(
             focusWindows = focus.schedules().first().map { it.window },
             breakUntil = current.breakUntil,
             bedtime = current.bedtime,
+            group = current.group(),
+            pauseApps = current.pauseApps,
             // A zone set by hand could restart the day, so strict mode keeps the old one.
             homeZone = current.homeZone?.takeIf { strict && !autoZone() }?.let(::zoneOrNull)
         )

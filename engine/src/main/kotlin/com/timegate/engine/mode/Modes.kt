@@ -4,6 +4,7 @@ import com.timegate.engine.decision.BlockReason
 import com.timegate.engine.decision.Decision
 import com.timegate.engine.model.Gate
 import com.timegate.engine.model.GateType
+import com.timegate.engine.model.GroupLimit
 import com.timegate.engine.time.Interval
 import com.timegate.engine.time.expandGates
 import com.timegate.engine.time.quotaDay
@@ -32,7 +33,10 @@ data class Modes(
     val breakUntil: Instant? = null,
     val bedtime: Window? = null,
     /** Set in strict mode with automatic time zone off: the zone that decides days and gates. */
-    val homeZone: ZoneId? = null
+    val homeZone: ZoneId? = null,
+    val group: GroupLimit? = null,
+    /** Apps that show a countdown before they open. */
+    val pauseApps: Set<String> = emptySet()
 )
 
 fun bedtimeActive(modes: Modes, now: Instant, zone: ZoneId): Boolean =

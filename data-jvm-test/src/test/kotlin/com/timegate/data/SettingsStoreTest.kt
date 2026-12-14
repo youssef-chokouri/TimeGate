@@ -1,6 +1,7 @@
 package com.timegate.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.timegate.engine.model.GroupLimit
 import java.io.File
 import java.nio.file.Path
 import kotlin.test.Test
@@ -52,5 +53,33 @@ class SettingsStoreTest {
 
         store.update { it.copy(homeZone = null) }
         assertNull(store.settings.first().homeZone)
+    }
+
+    @Test
+    fun `pauseApps, groupApps and groupLimit are empty or null by default, and group is null`() = runBlocking {
+        val store = SettingsStore(PreferenceDataStoreFactory.create(produceFile = { preferencesFile() }))
+        val settings = store.settings.first()
+        assertEquals(emptySet(), settings.pauseApps)
+        assertEquals(emptySet(), settings.groupApps)
+        assertNull(settings.groupLimit)
+        assertNull(settings.group())
+    }
+
+    @Test
+    fun `C8 pauseApps, groupApps and groupLimit round-trip through update and can be cleared`() = runBlocking {
+        val store = SettingsStore(PreferenceDataStoreFactory.create(produceFile = { preferencesFile() }))
+        store.update { it.copy(pauseApps = setOf(PKG), groupApps = setOf(PKG, OTHER_PKG), groupLimit = mins(90)) }
+        val saved = store.settings.first()
+        assertEquals(setOf(PKG), saved.pauseApps)
+        assertEquals(setOf(PKG, OTHER_PKG), saved.groupApps)
+        assertEquals(mins(90), saved.groupLimit)
+        assertEquals(GroupLimit(setOf(PKG, OTHER_PKG), mins(90)), saved.group())
+
+        store.update { it.copy(pauseApps = emptySet(), groupApps = emptySet(), groupLimit = null) }
+        val cleared = store.settings.first()
+        assertEquals(emptySet(), cleared.pauseApps)
+        assertEquals(emptySet(), cleared.groupApps)
+        assertNull(cleared.groupLimit)
+        assertNull(cleared.group())
     }
 }

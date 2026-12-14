@@ -248,4 +248,60 @@ class BackupRepositoryTest : DatabaseTest() {
             target.close()
         }
     }
+
+    @Test
+    fun `C9 pause apps, group apps and the group limit in minutes survive a backup`() = blocking {
+        val sourceSettings = store("source.preferences_pb")
+        seedSource(sourceSettings)
+        sourceSettings.update {
+            it.copy(pauseApps = setOf(PKG), groupApps = setOf(PKG, OTHER_PKG), groupLimit = mins(90))
+        }
+        val text = BackupRepository(db, sourceSettings).export()
+
+        val target = freshDatabase()
+        val targetSettings = store("target.preferences_pb")
+        try {
+            assertTrue(BackupRepository(target, targetSettings).import(text))
+
+            val restored = targetSettings.settings.first()
+            assertEquals(setOf(PKG), restored.pauseApps)
+            assertEquals(setOf(PKG, OTHER_PKG), restored.groupApps)
+            assertEquals(mins(90), restored.groupLimit)
+        } finally {
+            target.close()
+        }
+    }
+
+    @Test
+    fun `C9 a backup written before the group settings imports and leaves those three settings alone`() = blocking {
+        val sourceSettings = store("source.preferences_pb")
+        seedSource(sourceSettings)
+        // The old settings row has 6 values after its name. Cut the new export back to that shape.
+        val oldText = BackupRepository(db, sourceSettings).export().split('\n').joinToString("\n") { line ->
+            if (line.startsWith("settings\t")) line.split('\t').take(OLD_SETTINGS_FIELDS).joinToString("\t") else line
+        }
+
+        val target = freshDatabase()
+        val targetSettings = store("target.preferences_pb")
+        targetSettings.update {
+            Settings(pauseApps = setOf(OTHER_PKG), groupApps = setOf(OTHER_PKG), groupLimit = mins(30))
+        }
+        try {
+            assertTrue(BackupRepository(target, targetSettings).import(oldText))
+
+            val restored = targetSettings.settings.first()
+            assertEquals(setOf(OTHER_PKG), restored.pauseApps)
+            assertEquals(setOf(OTHER_PKG), restored.groupApps)
+            assertEquals(mins(30), restored.groupLimit)
+            assertEquals(BACKUP_BEDTIME, restored.bedtime)
+            assertEquals(365, restored.retentionDays)
+            assertTrue(restored.ongoingNotification)
+            assertFalse(restored.weeklyReport)
+        } finally {
+            target.close()
+        }
+    }
 }
+
+/** Name of the settings row plus its six old values. */
+private const val OLD_SETTINGS_FIELDS = 7

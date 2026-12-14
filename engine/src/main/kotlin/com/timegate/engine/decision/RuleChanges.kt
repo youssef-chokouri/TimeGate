@@ -2,6 +2,7 @@ package com.timegate.engine.decision
 
 import com.timegate.engine.model.AppRule
 import com.timegate.engine.model.GateType
+import com.timegate.engine.model.GroupLimit
 import com.timegate.engine.time.weeklyMinutes
 import java.time.Duration
 import java.time.Instant
@@ -24,6 +25,10 @@ fun isLoosening(old: AppRule, new: AppRule): Boolean = isHigher(old.dailyLimit, 
     isHigher(old.openGateCap, new.openGateCap) ||
     !new.freeMinutes().isWithin(old.freeMinutes()) ||
     !old.minutes(GateType.CLOSED).isWithin(new.minutes(GateType.CLOSED))
+
+/** True if [new] lets some app be used longer than [old] did. A null group is no group. */
+fun isLoosening(old: GroupLimit?, new: GroupLimit?): Boolean =
+    old != null && (new == null || new.limit > old.limit || !new.apps.containsAll(old.apps))
 
 /** Strict mode: a loosening made at [changedAt] applies at 07:00 on the next local day. */
 fun looseningEffectiveAt(changedAt: Instant, zone: ZoneId): Instant {

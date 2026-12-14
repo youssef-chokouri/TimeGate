@@ -10,6 +10,7 @@ import com.timegate.data.db.TimeGateDatabase
 import com.timegate.engine.mode.Window
 import com.timegate.engine.model.daysFromMask
 import com.timegate.engine.model.toMask
+import java.time.Duration
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlinx.coroutines.flow.first
@@ -60,7 +61,10 @@ class BackupRepository(private val database: TimeGateDatabase, private val setti
                 current.bedtimeGrayscale,
                 current.retentionDays,
                 current.ongoingNotification,
-                current.weeklyReport
+                current.weeklyReport,
+                current.pauseApps.joinToString(","),
+                current.groupApps.joinToString(","),
+                current.groupLimit?.toMinutes() ?: ""
             )
         )
         add(listOf(END))
@@ -151,13 +155,27 @@ private fun dailyRow(fields: List<String>): DailyUsageEntity {
     )
 }
 
+// The settings row before the group limit and the pause list were added.
+private const val OLD_FIELDS = 6
+
+/** Older backups have no such fields: what is set now stays. */
+private fun groupAndPause(fields: List<String>): (Settings) -> Settings {
+    if (fields.isEmpty()) return { it }
+    val (pause, group, minutes) = fields
+    val limit = minutes.takeIf { it.isNotEmpty() }?.toLong()?.let(Duration::ofMinutes)
+    return { it.copy(pauseApps = names(pause), groupApps = names(group), groupLimit = limit) }
+}
+
+private fun names(field: String): Set<String> = field.split(',').filter { it.isNotEmpty() }.toSet()
+
 private fun preferences(fields: List<String>): (Settings) -> Settings {
     val bedtime = fields[0].takeIf { it.isNotEmpty() }?.split(',')?.map(String::toInt)
     val window = bedtime?.let { (start, end, days) -> Window(start, end, daysFromMask(days)) }
     val (dnd, grayscale, days, ongoing, weekly) = fields.drop(1)
     val retention = days.toInt()
+    val extras = groupAndPause(fields.drop(OLD_FIELDS))
     return {
-        it.copy(
+        extras(it).copy(
             bedtime = window,
             bedtimeDnd = dnd.toBooleanStrict(),
             bedtimeGrayscale = grayscale.toBooleanStrict(),

@@ -8,10 +8,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.timegate.engine.mode.Window
+import com.timegate.engine.model.GroupLimit
 import com.timegate.engine.model.daysFromMask
 import com.timegate.engine.model.toMask
 import com.timegate.engine.report.DEFAULT_RETENTION_DAYS
+import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -36,8 +39,14 @@ data class Settings(
     val reportShownAt: Instant? = null,
     val prunedAt: Instant? = null,
     /** The time zone id when strict mode was switched on. */
-    val homeZone: String? = null
+    val homeZone: String? = null,
+    val pauseApps: Set<String> = emptySet(),
+    val groupApps: Set<String> = emptySet(),
+    val groupLimit: Duration? = null
 ) {
+    /** Null until there are apps and a limit. */
+    fun group(): GroupLimit? = groupLimit?.takeIf { groupApps.isNotEmpty() }?.let { GroupLimit(groupApps, it) }
+
     fun strictAt(now: Instant): Boolean = strictOn && (strictOffAt == null || now < strictOffAt)
 }
 
@@ -71,7 +80,10 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         weeklyReport = stored[WEEKLY_REPORT] != false,
         reportShownAt = stored[REPORT_SHOWN_AT]?.let(Instant::ofEpochMilli),
         prunedAt = stored[PRUNED_AT]?.let(Instant::ofEpochMilli),
-        homeZone = stored[HOME_ZONE]
+        homeZone = stored[HOME_ZONE],
+        pauseApps = stored[PAUSE_APPS].orEmpty(),
+        groupApps = stored[GROUP_APPS].orEmpty(),
+        groupLimit = stored[GROUP_MINUTES]?.let(Duration::ofMinutes)
     )
 
     private fun write(stored: MutablePreferences, settings: Settings) {
@@ -90,6 +102,9 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         stored.put(REPORT_SHOWN_AT, settings.reportShownAt?.toEpochMilli())
         stored.put(PRUNED_AT, settings.prunedAt?.toEpochMilli())
         stored.put(HOME_ZONE, settings.homeZone)
+        stored[PAUSE_APPS] = settings.pauseApps
+        stored[GROUP_APPS] = settings.groupApps
+        stored.put(GROUP_MINUTES, settings.groupLimit?.toMinutes())
     }
 
     private fun <T> MutablePreferences.put(key: Preferences.Key<T>, value: T?) {
@@ -118,5 +133,8 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         val REPORT_SHOWN_AT = longPreferencesKey("report_shown_at")
         val PRUNED_AT = longPreferencesKey("pruned_at")
         val HOME_ZONE = stringPreferencesKey("home_zone")
+        val PAUSE_APPS = stringSetPreferencesKey("pause_apps")
+        val GROUP_APPS = stringSetPreferencesKey("group_apps")
+        val GROUP_MINUTES = longPreferencesKey("group_minutes")
     }
 }

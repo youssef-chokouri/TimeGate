@@ -10,6 +10,7 @@ import com.timegate.engine.mode.nextPauseChange
 import com.timegate.engine.mode.pauseFor
 import com.timegate.engine.model.AppRule
 import com.timegate.engine.model.UsageSession
+import com.timegate.engine.quota.sharedLeft
 import com.timegate.engine.time.Interval
 import com.timegate.engine.time.quotaDay
 import java.time.Clock
@@ -51,7 +52,13 @@ data class BlockedApp(
 data class Warning(val packageName: String, val deadline: Instant, val inOpenGate: Boolean)
 
 /** [nextCheckAt] is when to call [Enforcer.check] again even if nothing happens on screen. */
-data class CheckResult(val blocked: List<BlockedApp>, val warnings: List<Warning>, val nextCheckAt: Instant?)
+data class CheckResult(
+    val blocked: List<BlockedApp>,
+    val warnings: List<Warning>,
+    val nextCheckAt: Instant?,
+    /** The app on screen that must show its countdown first. */
+    val pause: String? = null
+)
 
 // Reaches back far enough for an overnight gate's cap and for a session that is still running.
 private val LOOK_BACK = Duration.ofDays(1)
@@ -59,6 +66,7 @@ private val LOOK_BACK = Duration.ofDays(1)
 /** What one check decides with. */
 private data class Context(
     val modes: Modes,
+    val rules: Map<String, AppRule>,
     val sessions: List<UsageSession>,
     val today: Interval,
     val now: Instant,
@@ -76,6 +84,7 @@ class Enforcer(
     private val mutex = Mutex()
     private val blockedUntil = mutableMapOf<String, Instant>()
     private val warned = mutableSetOf<Pair<String, Instant>>()
+    private val passed = mutableMapOf<String, Instant>()
 
     /**
      * [foreground] is the app just shown, if known. Apps with a running session are checked too
@@ -94,12 +103,14 @@ class Enforcer(
         val running = sessions.filter { it.end == null }.map { it.packageName }
         val rules = store.rules().associateBy { it.packageName }
 
-        val context = Context(modes, sessions, today, now, zoneId)
+        val context = Context(modes, rules, sessions, today, now, zoneId)
         val blocked = mutableListOf<BlockedApp>()
         val warnings = mutableListOf<Warning>()
         val nextChecks = mutableListOf<Instant>()
         for (packageName in (listOfNotNull(foreground) + running).distinct()) {
-            val rule = rules[packageName]
+            val inGroup = modes.group?.apps?.contains(packageName) == true
+            // A group member needs no rule of its own to be limited.
+            val rule = rules[packageName] ?: AppRule(packageName).takeIf { inGroup }
             if (rule == null && packageName !in modes.focusApps) continue
             nextPauseChange(modes, now, zoneId)?.let(nextChecks::add)
             when (val decision = decide(packageName, rule, context)) {
@@ -119,13 +130,21 @@ class Enforcer(
                 null -> blockedUntil.remove(packageName)
             }
         }
-        CheckResult(blocked, warnings, nextChecks.minOrNull())
+        val pause = foreground?.takeIf { pauseDue(it, blocked, context) }
+        CheckResult(blocked, warnings, nextChecks.minOrNull(), pause)
     }
+
+    private fun pauseDue(packageName: String, blocked: List<BlockedApp>, context: Context): Boolean =
+        packageName in context.modes.pauseApps &&
+            blocked.none { it.packageName == packageName } &&
+            needsPause(passed[packageName], context.sessions.filter { it.packageName == packageName }, context.now)
 
     /** Focus and bedtime come first; a focus app without a rule has nothing else to decide. */
     private suspend fun decide(packageName: String, rule: AppRule?, context: Context): Decision? = with(context) {
         pauseFor(packageName, rule != null, modes, now, zone) ?: rule?.let {
-            evaluate(it, sessions, now, zone, store.extraTime(packageName, today.start, today.end))
+            val extra = store.extraTime(packageName, today.start, today.end)
+            val shared = sharedLeft(packageName, modes.group, rules.values, sessions, now, zone)
+            evaluate(it, sessions, now, zone, extra, shared)
         }
     }
 
@@ -141,6 +160,11 @@ class Enforcer(
             mayAddTime(rule, context.now, context.modes)
         val canTakeBreak = block.reason == BlockReason.FOCUS && !context.modes.strict
         return BlockedApp(packageName, block, canAdd, canTakeBreak)
+    }
+
+    /** The user waited out the countdown and chose to open the app. */
+    suspend fun passPause(packageName: String): Unit = mutex.withLock {
+        passed[packageName] = clock.instant()
     }
 
     /** Returns false if [amount] is not one of the choices or the app may not have extra time today. */

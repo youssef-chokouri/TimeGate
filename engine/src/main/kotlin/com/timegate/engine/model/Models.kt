@@ -36,3 +36,6 @@ data class UsageSession(val packageName: String, val start: Instant, val end: In
 fun Set<DayOfWeek>.toMask(): Int = fold(0) { mask, day -> mask or (1 shl day.ordinal) }
 
 fun daysFromMask(mask: Int): Set<DayOfWeek> = DayOfWeek.entries.filter { mask and (1 shl it.ordinal) != 0 }.toSet()
+
+/** A daily limit that [apps] use up together. */
+data class GroupLimit(val apps: Set<String>, val limit: Duration)
