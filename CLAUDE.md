@@ -24,7 +24,7 @@ Android modules are included only when an SDK with `platforms/` exists.
 ./gradlew lintDebug                               # SDK machines only
 ./gradlew ktlintFormat
 ```
-Work PC has no Android SDK: only `:engine` builds there; CI (`.github/workflows/ci.yml`) builds the rest on push.
+Work PC has no Android SDK: only `:engine` builds there. Android modules are compiled at home. No CI.
 Home PC: Android Studio + device, `connectedDebugAndroidTest` there.
 
 ## Rules

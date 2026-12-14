@@ -24,7 +24,6 @@
 |---|---|---|
 | **Work PC** (this one) | JDK 17 (`JAVA_HOME`), IntelliJ IDEA, git, Claude Code. **No Android SDK**, none will be installed. | Writes all code. Builds and tests only the pure-Kotlin `:engine` module (`./gradlew :engine:test`). Commits + pushes. |
 | **Home PC** | Android Studio + SDK + real device(s). | `git pull`, full build, instrumented tests, on-device checks, fixes, push. |
-| **GitHub Actions** | Ubuntu runner with Android SDK preinstalled. | On every push: `./gradlew :engine:test assembleDebug testDebugUnitTest lint`; uploads debug APK as artifact. Gives the work PC compile feedback on Android code without an SDK. |
 
 How this shapes the architecture:
 
@@ -393,7 +392,7 @@ Onboarding = Welcome → "How TimeGate works" (gates explained in 3 cards) → *
 | 9 | DND access (`ACCESS_NOTIFICATION_POLICY`) | Only for Bedtime DND | `isNotificationPolicyAccessGranted` | `ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS` | "To turn on Do Not Disturb at bedtime." |
 | 10 | Grayscale (`WRITE_SECURE_SETTINGS`) | Optional, Bedtime | `checkSelfPermission` | **Only via ADB**: `adb shell pm grant com.timegate.app android.permission.WRITE_SECURE_SETTINGS`; screen shows the command | "Advanced: needed for grayscale." No public API exists; without it, Bedtime shows a dim overlay instead. |
 
-Android 13+ **restricted settings**: an APK sideloaded from a file manager/browser cannot get Accessibility or notification-listener access until the user taps App info → ⋮ → "Allow restricted settings". Installs from Android Studio/`adb install` and Play are not affected. Onboarding detects the greyed-out case (service not enable-able) and shows that instruction — relevant for home testing with CI-built APKs.
+Android 13+ **restricted settings**: an APK sideloaded from a file manager/browser cannot get Accessibility or notification-listener access until the user taps App info → ⋮ → "Allow restricted settings". Installs from Android Studio/`adb install` and Play are not affected. Onboarding detects the greyed-out case (service not enable-able) and shows that instruction — relevant for home testing with copied APK files.
 
 App works in degraded mode at every step: only #1 → stats + warnings, no blocking; #1+#5 → fallback blocking.
 
@@ -487,10 +486,10 @@ All test writing and running is delegated to the **`tester` subagent (Haiku)** �
 
 | Layer | Where it runs | Tools | Covers |
 |---|---|---|---|
-| `:engine` unit tests | **Work PC**, home PC, CI | JUnit 5 + kotlin.test (JVM) | Interval math, gate expansion, quota, cap, decision, parser, validator, anti-cheat. Table-driven. |
+| `:engine` unit tests | **Work PC**, home PC | JUnit 5 + kotlin.test (JVM) | Interval math, gate expansion, quota, cap, decision, parser, validator, anti-cheat. Table-driven. |
 | Property tests | Same | Kotest property (or hand-rolled random loop) | Invariants: `counted + inGate == total`; counted never > total; result independent of session split points. |
-| `:data` tests | Home PC / CI (Robolectric) or device | Room in-memory DB | DAOs, migrations (`MigrationTestHelper`). |
-| ViewModel tests | CI | coroutines-test, Turbine | State mapping. |
+| `:data` tests | Home PC (Robolectric) or device | Room in-memory DB | DAOs, migrations (`MigrationTestHelper`). |
+| ViewModel tests | Home PC | coroutines-test, Turbine | State mapping. |
 | Instrumented | Home PC device/emulator | AndroidX Test, UiAutomator, Compose UI test | Onboarding flows, block overlay appears when launching a blocked app, reboot recovery (`adb reboot`), time change (`adb shell cmd alarm set-time`/settings). |
 | Manual OEM matrix | Home | Checklist | Xiaomi + Samsung minimum: survive 24 h, overnight gate, reboot. |
 
@@ -553,7 +552,6 @@ Estimates in focused developer-days (one person). Work PC = W, home PC = H.
 | Task | Where | Est |
 |---|---|---|
 | Gradle version catalog, 4 modules, conditional `include` (§0) | W (engine) + H (Android modules) | 1 d |
-| GitHub Actions: engine tests, `assembleDebug`, unit tests, lint, APK artifact | W | 0.5 d |
 | Hilt, Room, DataStore, Compose skeleton, theme, nav | H | 1 d |
 | `.gitignore`, CLAUDE.md, tester agent | W | done |
 
@@ -612,9 +610,15 @@ Estimates in focused developer-days (one person). Work PC = W, home PC = H.
 | UsageEvents timestamps are wall-clock | Clock tampering skews accounting | Trusted-time anchor (§6.1); strict mode requires auto time. |
 | Grayscale has no public API | Bedtime parity incomplete | ADB grant path + dim overlay fallback; documented. |
 | Android 13+ restricted settings for sideloaded APK | Testers can't enable Accessibility | In-app instruction; prefer `adb install`/Play internal track. |
-| Work PC can't build Android modules | Android code written blind | CI compile on every push; keep logic in `:engine`; small Android commits. |
+| Work PC can't build Android modules | Android code written blind | Compile at home after each pull; keep logic in `:engine`; small Android commits. |
 | Browser URL view ids change | Web tracking breaks | v2 only, per-version id list, graceful "unsupported browser". |
 | Future Android restrictions on overlays / a11y | Enforcement breaks | Monitor platform betas each year; both enforcement paths maintained. |
+
+### Answers so far (2026-12-14)
+
+- Q1: personal use only. Sideload, no Play Store; §9 applies only if that changes.
+- Q9: English only for now.
+- Q10: tested on a real device and an emulator (at home).
 
 ### Open questions (answer before/during MVP)
 
