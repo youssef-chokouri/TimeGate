@@ -22,6 +22,7 @@ class EnforcementData(
             strict = strict,
             focusApps = focus.apps().first(),
             focusOn = current.focusOn,
+            focusUntil = current.focusUntil,
             focusWindows = focus.schedules().first().map { it.window },
             breakUntil = current.breakUntil,
             bedtime = current.bedtime,

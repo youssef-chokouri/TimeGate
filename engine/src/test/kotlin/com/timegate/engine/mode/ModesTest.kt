@@ -88,6 +88,43 @@ class ModesTest {
     }
 
     @Test
+    fun `timed focus blocks until focusUntil`() {
+        val modes = Modes(focusApps = setOf(PKG), focusOn = true, focusUntil = local(DAY, 14, 25))
+        assertEquals(
+            Decision.Block(BlockReason.FOCUS, local(DAY, 14, 25), null),
+            pauseFor(PKG, hasRule = false, modes, local(DAY, 14), PARIS)
+        )
+    }
+
+    @Test
+    fun `timed focus is over at focusUntil`() {
+        val modes = Modes(focusApps = setOf(PKG), focusOn = true, focusUntil = local(DAY, 14, 25))
+        assertNull(pauseFor(PKG, hasRule = false, modes, local(DAY, 14, 25), PARIS))
+    }
+
+    @Test
+    fun `timed focus is capped at the end of the local day`() {
+        val modes = Modes(focusApps = setOf(PKG), focusOn = true, focusUntil = local(NEXT_DAY, 1))
+        assertEquals(
+            Decision.Block(BlockReason.FOCUS, local(NEXT_DAY, 0), null),
+            pauseFor(PKG, hasRule = false, modes, local(DAY, 23), PARIS)
+        )
+    }
+
+    @Test
+    fun `next pause change includes focusUntil`() {
+        val modes = Modes(focusApps = setOf(PKG), focusOn = true, focusUntil = local(DAY, 14, 25))
+        assertEquals(local(DAY, 14, 25), nextPauseChange(modes, local(DAY, 14), PARIS))
+    }
+
+    @Test
+    fun `scheduledFocusEnd is the end of the running focus window, null outside one`() {
+        val modes = Modes(focusWindows = listOf(Window(minuteOfDay(9), minuteOfDay(12))))
+        assertEquals(local(DAY, 12), scheduledFocusEnd(modes, local(DAY, 10), PARIS))
+        assertNull(scheduledFocusEnd(modes, local(DAY, 12), PARIS))
+    }
+
+    @Test
     fun `focus does not pause an app outside the focus apps`() {
         val modes = Modes(focusApps = setOf(OTHER_PKG), focusOn = true)
         assertNull(pauseFor(PKG, hasRule = false, modes, local(DAY, 14), PARIS))

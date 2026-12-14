@@ -56,6 +56,20 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun `focusUntil and focusFrom round-trip through update and can be cleared`() = runBlocking {
+        val store = SettingsStore(PreferenceDataStoreFactory.create(produceFile = { preferencesFile() }))
+        val from = java.time.Instant.ofEpochMilli(1_000_000)
+        val until = from.plusSeconds(1500)
+        store.update { it.copy(focusFrom = from, focusUntil = until) }
+        assertEquals(from, store.settings.first().focusFrom)
+        assertEquals(until, store.settings.first().focusUntil)
+
+        store.update { it.copy(focusFrom = null, focusUntil = null) }
+        assertNull(store.settings.first().focusFrom)
+        assertNull(store.settings.first().focusUntil)
+    }
+
+    @Test
     fun `pauseApps, groupApps and groupLimit are empty or null by default, and group is null`() = runBlocking {
         val store = SettingsStore(PreferenceDataStoreFactory.create(produceFile = { preferencesFile() }))
         val settings = store.settings.first()

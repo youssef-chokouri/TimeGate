@@ -29,6 +29,9 @@ data class Settings(
     val pinHash: String? = null,
     val deviceUnlock: Boolean = false,
     val focusOn: Boolean = false,
+    /** Timed focus ends here; [focusFrom] is when it started, for the countdown ring. */
+    val focusUntil: Instant? = null,
+    val focusFrom: Instant? = null,
     val breakUntil: Instant? = null,
     val bedtime: Window? = null,
     val bedtimeDnd: Boolean = false,
@@ -71,6 +74,8 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         pinHash = stored[PIN_HASH],
         deviceUnlock = stored[DEVICE_UNLOCK] == true,
         focusOn = stored[FOCUS_ON] == true,
+        focusUntil = stored[FOCUS_UNTIL]?.let(Instant::ofEpochMilli),
+        focusFrom = stored[FOCUS_FROM]?.let(Instant::ofEpochMilli),
         breakUntil = stored[BREAK_UNTIL]?.let(Instant::ofEpochMilli),
         bedtime = stored[BEDTIME]?.let(::window),
         bedtimeDnd = stored[BEDTIME_DND] == true,
@@ -92,6 +97,8 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         stored.put(PIN_HASH, settings.pinHash)
         stored[DEVICE_UNLOCK] = settings.deviceUnlock
         stored[FOCUS_ON] = settings.focusOn
+        stored.put(FOCUS_UNTIL, settings.focusUntil?.toEpochMilli())
+        stored.put(FOCUS_FROM, settings.focusFrom?.toEpochMilli())
         stored.put(BREAK_UNTIL, settings.breakUntil?.toEpochMilli())
         stored.put(BEDTIME, settings.bedtime?.let { "${it.startMin},${it.endMin},${it.days.toMask()}" })
         stored[BEDTIME_DND] = settings.bedtimeDnd
@@ -123,6 +130,8 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val DEVICE_UNLOCK = booleanPreferencesKey("device_unlock")
         val FOCUS_ON = booleanPreferencesKey("focus_on")
+        val FOCUS_UNTIL = longPreferencesKey("focus_until")
+        val FOCUS_FROM = longPreferencesKey("focus_from")
         val BREAK_UNTIL = longPreferencesKey("break_until")
         val BEDTIME = stringPreferencesKey("bedtime")
         val BEDTIME_DND = booleanPreferencesKey("bedtime_dnd")

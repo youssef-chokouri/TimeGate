@@ -22,13 +22,15 @@ data class Window(val startMin: Int, val endMin: Int, val days: Set<DayOfWeek> =
 
 /**
  * What blocks apps besides their own rules. Focus mode pauses [focusApps] while it is on by hand
- * ([focusOn]) or inside a [focusWindows] entry, unless a break runs until [breakUntil].
+ * ([focusOn]) or inside a [focusWindows] entry, unless a break runs until [breakUntil]. Focus on by hand ends at
+ * [focusUntil] when it is set.
  * Bedtime pauses every app that has a rule, plus [focusApps].
  */
 data class Modes(
     val strict: Boolean = false,
     val focusApps: Set<String> = emptySet(),
     val focusOn: Boolean = false,
+    val focusUntil: Instant? = null,
     val focusWindows: List<Window> = emptyList(),
     val breakUntil: Instant? = null,
     val bedtime: Window? = null,
@@ -44,7 +46,8 @@ fun bedtimeActive(modes: Modes, now: Instant, zone: ZoneId): Boolean =
 
 /**
  * The bedtime or focus block for this app, or null. Bedtime wins over focus. `until` is the end of the
- * window; for focus switched on by hand it is the end of the local day. `nextOpen` is null.
+ * window; for focus switched on by hand it is the end of the local day, or [Modes.focusUntil] if sooner.
+ * `nextOpen` is null.
  */
 fun pauseFor(packageName: String, hasRule: Boolean, modes: Modes, now: Instant, zone: ZoneId): Decision.Block? {
     val inFocusList = packageName in modes.focusApps
@@ -56,16 +59,22 @@ fun pauseFor(packageName: String, hasRule: Boolean, modes: Modes, now: Instant, 
     }
 }
 
+/** The end of the focus window running at [now], or null. Breaks are not looked at. */
+fun scheduledFocusEnd(modes: Modes, now: Instant, zone: ZoneId): Instant? =
+    modes.focusWindows.intervals(now, zone).firstOrNull { now in it }?.end
+
 private fun focusEnd(modes: Modes, now: Instant, zone: ZoneId): Instant? {
     if (modes.breakUntil != null && now < modes.breakUntil) return null
-    val scheduled = modes.focusWindows.intervals(now, zone).firstOrNull { now in it }?.end
-    return scheduled ?: quotaDay(now.atZone(zone).toLocalDate(), zone).end.takeIf { modes.focusOn }
+    val manual = modes.focusOn && (modes.focusUntil == null || now < modes.focusUntil)
+    val dayEnd = quotaDay(now.atZone(zone).toLocalDate(), zone).end
+    return scheduledFocusEnd(modes, now, zone)
+        ?: listOfNotNull(dayEnd, modes.focusUntil).min().takeIf { manual }
 }
 
-/** The next moment focus or bedtime may start or stop: a window edge or the end of a break. */
+/** The next moment focus or bedtime may start or stop: a window edge, the end of a break or of timed focus. */
 fun nextPauseChange(modes: Modes, now: Instant, zone: ZoneId): Instant? {
     val windows = listOfNotNull(modes.bedtime).intervals(now, zone) + modes.focusWindows.intervals(now, zone)
-    val edges = windows.flatMap { listOf(it.start, it.end) } + listOfNotNull(modes.breakUntil)
+    val edges = windows.flatMap { listOf(it.start, it.end) } + listOfNotNull(modes.breakUntil, modes.focusUntil)
     return edges.filter { it > now }.minOrNull()
 }
 
