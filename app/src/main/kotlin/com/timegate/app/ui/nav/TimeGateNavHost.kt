@@ -154,6 +154,7 @@ private fun Setup(navController: NavHostController) {
     val viewModel = hiltViewModel<SetupViewModel>()
     SetupScreen(
         viewModel = viewModel,
+        firstRun = navController.previousBackStackEntry?.destination?.route == GATES_INTRO,
         onAutostart = { navController.navigate(AUTOSTART) },
         onDone = {
             viewModel.finish {

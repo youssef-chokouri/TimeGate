@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The TimeGate mark: a violet gradient rounded square with a white T. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="84dp"
+    android:height="84dp"
+    android:viewportWidth="84"
+    android:viewportHeight="84">
+    <path android:pathData="M24,0h36a24,24 0,0 1,24 24v36a24,24 0,0 1,-24 24h-36a24,24 0,0 1,-24 -24v-36a24,24 0,0 1,24 -24z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="84"
+                android:endY="84"
+                android:startColor="#FFA99BFF"
+                android:endColor="#FF6E5BEA" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24,22h36v10h-13v32h-10v-32h-13z" />
+</vector>

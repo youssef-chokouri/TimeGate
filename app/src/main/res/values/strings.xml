@@ -12,7 +12,8 @@
     <string name="action_app_info">App info</string>
     <string name="action_open_settings">Open settings</string>
 
-    <string name="welcome_title">Welcome to TimeGate</string>
+    <string name="welcome_title">Take back your time.</string>
+    <string name="action_get_started">Get started</string>
     <string name="welcome_body">Choose when each app is open and how long you can use it. Everything stays on your phone.</string>
     <string name="gates_intro_title">How gates work</string>
     <string name="intro_limit_title">Daily limit</string>
@@ -23,6 +24,7 @@
     <string name="intro_closed_body">A time window when the app is blocked, even if you have time left.</string>
 
     <string name="setup_title">Set up TimeGate</string>
+    <string name="setup_progress">Done: %1$d of %2$d</string>
     <string name="level_none">Allow usage access to start.</string>
     <string name="level_stats_only">You get statistics and warnings. Apps are not blocked yet.</string>
     <string name="level_fallback">Apps are blocked, with about one second of delay.</string>
