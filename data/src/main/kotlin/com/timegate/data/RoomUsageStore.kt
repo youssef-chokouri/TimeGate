@@ -2,10 +2,13 @@ package com.timegate.data
 
 import com.timegate.data.db.DailyUsageEntity
 import com.timegate.data.db.DeviceEventEntity
+import com.timegate.data.db.EnforcementLogEntity
 import com.timegate.data.db.IngestCursorEntity
 import com.timegate.data.db.RuleWithGates
 import com.timegate.data.db.TimeGateDatabase
 import com.timegate.data.db.UsageSessionEntity
+import com.timegate.engine.enforce.EnforcementAction
+import com.timegate.engine.enforce.EnforcementStore
 import com.timegate.engine.ingest.UsageStore
 import com.timegate.engine.model.AppRule
 import com.timegate.engine.model.Gate
@@ -20,7 +23,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Sessions written from system events have `source = "EVENTS"`; `LIVE` rows are never replaced here. */
-class RoomUsageStore(private val database: TimeGateDatabase, private val zone: () -> ZoneId) : UsageStore {
+class RoomUsageStore(private val database: TimeGateDatabase, private val zone: () -> ZoneId) :
+    UsageStore,
+    EnforcementStore {
     private val usage = database.usageDao()
     private val events = database.eventDao()
 
@@ -62,6 +67,24 @@ class RoomUsageStore(private val database: TimeGateDatabase, private val zone: (
     override suspend fun rules(): List<AppRule> =
         database.ruleDao().allRules().filter { it.rule.enabled }.map { it.toModel() }
 
+    override suspend fun extraTime(packageName: String, from: Instant, to: Instant): Duration =
+        Duration.ofMillis(events.extraMs(packageName, from.toEpochMilli(), to.toEpochMilli()))
+
+    override suspend fun lastExtraTimeAt(packageName: String): Instant? =
+        events.lastExtraTimeAt(packageName)?.let(Instant::ofEpochMilli)
+
+    override suspend fun log(packageName: String, at: Instant, action: EnforcementAction, extra: Duration?) {
+        events.insertEnforcement(
+            EnforcementLogEntity(
+                packageName = packageName,
+                at = at.toEpochMilli(),
+                action = action.name,
+                reason = null,
+                extraMs = extra?.toMillis()
+            )
+        )
+    }
+
     override suspend fun saveDaily(date: LocalDate, totals: List<DailyTotals>) {
         val day = quotaDay(date, zone())
         usage.upsertDaily(
@@ -89,5 +112,6 @@ private fun RuleWithGates.toModel() = AppRule(
     dailyLimit = rule.dailyLimitMs?.let(Duration::ofMillis),
     openGateCap = rule.openGateCapMs?.let(Duration::ofMillis),
     warnBefore = Duration.ofMillis(rule.warnBeforeMs),
+    extraTimeEnabled = rule.extraTimeEnabled,
     gates = gates.map { Gate(it.id, GateType.valueOf(it.type), it.startMin, it.endMin, daysFromMask(it.daysMask)) }
 )

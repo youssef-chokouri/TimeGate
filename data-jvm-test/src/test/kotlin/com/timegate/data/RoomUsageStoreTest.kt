@@ -172,7 +172,8 @@ class RoomUsageStoreTest : DatabaseTest() {
                     gates = listOf(
                         Gate(0, GateType.OPEN, 19 * 60, 20 * 60, weekdays),
                         Gate(0, GateType.CLOSED, 22 * 60, 7 * 60, DayOfWeek.entries.toSet())
-                    )
+                    ),
+                    extraTimeEnabled = false
                 )
             ),
             mapped

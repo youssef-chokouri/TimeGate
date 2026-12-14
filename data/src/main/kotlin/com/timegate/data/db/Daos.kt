@@ -134,6 +134,12 @@ interface EventDao {
     @Query("SELECT MAX(at) FROM enforcement_log WHERE package_name = :packageName AND action = 'EXTEND'")
     suspend fun lastExtraTimeAt(packageName: String): Long?
 
+    @Query(
+        "SELECT COALESCE(SUM(extra_ms), 0) FROM enforcement_log " +
+            "WHERE package_name = :packageName AND action = 'EXTEND' AND at >= :from AND at < :to"
+    )
+    suspend fun extraMs(packageName: String, from: Long, to: Long): Long
+
     @Query("DELETE FROM device_event WHERE at < :before")
     suspend fun pruneDeviceEvents(before: Long)
 
