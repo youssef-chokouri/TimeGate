@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import com.timegate.app.R
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -30,6 +31,11 @@ fun timeText(instant: Instant, zone: ZoneId): String =
 fun dayText(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT, Locale.getDefault())
 
 fun dayLetter(day: DayOfWeek): String = day.getDisplayName(TextStyle.NARROW, Locale.getDefault())
+
+fun dayName(day: DayOfWeek): String = day.getDisplayName(TextStyle.FULL, Locale.getDefault())
+
+/** "8 Dec" style. */
+fun shortDateText(date: LocalDate): String = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()).format(date)
 
 /** "Every day", or the short day names in week order. */
 @Composable

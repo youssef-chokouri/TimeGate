@@ -97,7 +97,6 @@
     <string name="action_less">Less</string>
     <string name="action_more">More</string>
     <string name="top_apps">Most used</string>
-    <string name="app_time">%1$s: %2$s</string>
     <string name="chart_hours">Today by hour</string>
     <string name="chart_week">Last 7 days</string>
     <string name="status_blocked">Blocked now</string>
@@ -186,9 +185,15 @@
     <string name="pin_wrong">Wrong PIN.</string>
 
     <string name="report_title">Your week</string>
-    <string name="report_previous">The week before: %1$s</string>
-    <string name="report_less">%1$s less than the week before</string>
-    <string name="report_more">%1$s more than the week before</string>
+    <string name="report_less">▼ %1$s less than last week</string>
+    <string name="report_more">▲ %1$s more than last week</string>
+    <string name="tile_blocked">Blocked</string>
+    <string name="tile_best_day">Best day</string>
+    <string name="no_value">—</string>
+    <plurals name="blocked_count">
+        <item quantity="one">%d time</item>
+        <item quantity="other">%d times</item>
+    </plurals>
     <string name="ongoing_notification">Show today\'s time in a notification</string>
     <string name="weekly_report">Weekly report on Mondays</string>
     <string name="keep_history">Keep history</string>

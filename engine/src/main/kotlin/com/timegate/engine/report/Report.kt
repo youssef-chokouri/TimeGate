@@ -17,8 +17,23 @@ private val REPORT_TIME: LocalTime = LocalTime.of(9, 0)
 
 data class AppTime(val packageName: String, val time: Duration)
 
-/** [total] is the 7 days before today, [previousTotal] the 7 days before those. [topApps] is from [total]. */
-data class WeekReport(val total: Duration, val previousTotal: Duration, val topApps: List<AppTime>)
+data class DayTime(val date: LocalDate, val time: Duration)
+
+/**
+ * [total] is the 7 days before today, [previousTotal] the 7 days before those. [topApps] is from [total].
+ * [days] are the 7 days of [total], oldest first.
+ */
+data class WeekReport(
+    val total: Duration,
+    val previousTotal: Duration,
+    val topApps: List<AppTime>,
+    val days: List<DayTime> = emptyList()
+)
+
+/** The day with the least time, the earlier one on a tie; null when no day has any time. */
+fun bestDay(days: List<DayTime>): DayTime? = days
+    .takeIf { list -> list.any { !it.time.isZero } }
+    ?.minWithOrNull(compareBy<DayTime> { it.time }.thenBy { it.date })
 
 /** The [count] apps with the most time over all [totals] rows, most first, ties by package name. */
 fun topApps(totals: List<DailyTotals>, count: Int): List<AppTime> = totals
@@ -30,14 +45,15 @@ fun topApps(totals: List<DailyTotals>, count: Int): List<AppTime> = totals
 /** Full local days only, so today is not included. A running session counts up to [now]. Top 3 apps. */
 fun weekReport(today: LocalDate, sessions: List<UsageSession>, zone: ZoneId, now: Instant): WeekReport {
     // Without rules all time on screen is in the total.
-    fun totals(daysAgo: LongRange) =
-        daysAgo.flatMap { dailyTotals(today.minusDays(it), sessions, emptyList(), zone, now) }
+    fun totals(date: LocalDate) = dailyTotals(date, sessions, emptyList(), zone, now)
 
-    val current = totals(1L..WEEK)
+    val week = (WEEK downTo 1L).map { today.minusDays(it) }.associateWith(::totals)
+    val current = week.values.flatten()
     return WeekReport(
         total = current.sumOfDurations(),
-        previousTotal = totals(WEEK + 1..WEEK * 2).sumOfDurations(),
-        topApps = topApps(current, TOP_APPS)
+        previousTotal = (WEEK + 1..WEEK * 2).flatMap { totals(today.minusDays(it)) }.sumOfDurations(),
+        topApps = topApps(current, TOP_APPS),
+        days = week.map { (date, rows) -> DayTime(date, rows.sumOfDurations()) }
     )
 }
 

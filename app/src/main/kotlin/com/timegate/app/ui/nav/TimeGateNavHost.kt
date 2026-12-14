@@ -146,7 +146,7 @@ private fun NavGraphBuilder.main(navController: NavHostController) {
     composable(SETTINGS) {
         Locked { SettingsScreen({ navController.navigate(SETUP) }, { navController.navigate(REPORT) }) }
     }
-    composable(REPORT) { ReportScreen(hiltViewModel()) }
+    composable(REPORT) { ReportScreen(hiltViewModel()) { navController.popBackStack() } }
 }
 
 @Composable

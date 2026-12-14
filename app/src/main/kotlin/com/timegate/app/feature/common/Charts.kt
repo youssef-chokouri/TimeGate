@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.timegate.app.ui.theme.Tg
 import com.timegate.engine.model.GateType
@@ -35,7 +36,8 @@ private const val LABEL_STEP_HOURS = 6
 
 /**
  * One rounded bar per value, scaled to the largest. The [highlight] bar (now: this hour or today) is full
- * color, the others are dimmed. [labels] are spread under the chart.
+ * color, the others are dimmed. [labels] are spread under the chart,
+ * or centered under each bar when there is one per bar.
  */
 @Composable
 fun BarChart(values: List<Duration>, labels: List<String>, description: String, highlight: Int = values.lastIndex) {
@@ -55,8 +57,17 @@ fun BarChart(values: List<Duration>, labels: List<String>, description: String, 
                 drawRoundRect(paint, Offset(left, size.height - height), Size(width, height), radius)
             }
         }
+        val perBar = labels.size == values.size
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            labels.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = Tg.colors.muted) }
+            labels.forEach {
+                Text(
+                    it,
+                    if (perBar) Modifier.weight(1f) else Modifier,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Tg.colors.muted,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

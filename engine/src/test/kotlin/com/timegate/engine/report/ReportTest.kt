@@ -15,6 +15,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ReportTest {
@@ -60,7 +61,32 @@ class ReportTest {
             session(local(DAY, 9), local(DAY, 10), OTHER_PKG), // today: not counted
             session(local(DAY.minusDays(15), 10), local(DAY.minusDays(15), 12)) // too old: not counted
         )
-        assertEquals(WeekReport(mins(90), mins(60), listOf(AppTime(PKG, mins(90)))), report)
+        assertEquals(WeekReport(mins(90), mins(60), listOf(AppTime(PKG, mins(90)))), report.copy(days = emptyList()))
+    }
+
+    @Test
+    fun `days are the 7 full days before today, oldest first, each with its total`() {
+        val report = week(
+            local(DAY, 12),
+            session(local(DAY.minusDays(1), 10), local(DAY.minusDays(1), 11, 30)), // 90 min
+            session(local(DAY.minusDays(7), 10), local(DAY.minusDays(7), 10, 20)), // 20 min
+            session(local(DAY, 9), local(DAY, 10)) // today: not counted
+        )
+        val minutes = mapOf(1L to 90L, 7L to 20L)
+        val expected = (7L downTo 1L).map { DayTime(DAY.minusDays(it), mins(minutes[it] ?: 0)) }
+        assertEquals(expected, report.days)
+    }
+
+    @Test
+    fun `bestDay is the day with the least time, the earlier one on a tie`() {
+        val day = { daysAgo: Long, minutes: Long -> DayTime(DAY.minusDays(daysAgo), mins(minutes)) }
+        assertEquals(day(5, 10), bestDay(listOf(day(7, 30), day(6, 20), day(5, 10), day(4, 10), day(3, 40))))
+    }
+
+    @Test
+    fun `bestDay is null when every day is zero or there are no days`() {
+        assertNull(bestDay(listOf(DayTime(DAY, Duration.ZERO), DayTime(DAY.plusDays(1), Duration.ZERO))))
+        assertNull(bestDay(emptyList()))
     }
 
     @Test
@@ -131,7 +157,10 @@ class ReportTest {
 
     @Test
     fun `no sessions give zero totals and no top apps`() {
-        assertEquals(WeekReport(Duration.ZERO, Duration.ZERO, emptyList()), week(local(DAY, 12)))
+        assertEquals(
+            WeekReport(Duration.ZERO, Duration.ZERO, emptyList()),
+            week(local(DAY, 12)).copy(days = emptyList())
+        )
     }
 
     @Test
