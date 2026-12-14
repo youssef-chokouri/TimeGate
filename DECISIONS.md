@@ -22,3 +22,6 @@
 | 2026-12-14 | Phase 2 foreground service has nothing to do until enforcement exists. | Build it in Phase 3 (fallback mode). | Avoids a permanent notification with no function. |
 | 2026-12-14 | How to test Room without an Android SDK? | Test-only module `:data-jvm-test` compiles `:data` sources for the JVM (Room + `androidx.sqlite:sqlite-bundled`). | Real database tests on both machines. `:data` main code must stay free of Android imports. |
 | 2026-12-14 | How does the worker get its dependencies? | The Application implements a small `IngestionHost` interface. | No need for the `hilt-work` library. |
+| 2026-12-14 | PLAN §5 reads the window list for split screen; that needs `canRetrieveWindowContent`, which PLAN §9 keeps off. | Visible apps = the app named by the accessibility event plus apps with a running session (from usage events). Window content stays off. | Lower privacy and policy risk. Cost: picture-in-picture is not detected (A6 not met yet). |
+| 2026-12-14 | Exact alarms for gate open and close? | Alarm only for openings (notification). Closing is enforced by the service timer. | An alarm at close would do nothing the timer does not. |
+| 2026-12-14 | Block screen behaviour (PLAN §5: fade after 1 s)? | Go home, keep the block screen until the user taps a button. | Simpler, and the message stays readable. |

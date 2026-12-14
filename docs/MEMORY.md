@@ -15,6 +15,8 @@ preference or a fact that the code and git history do not show. No personal data
 - Do not use the `ui-ux-pro-max` plugin.
 - Follow `docs/PROMPT.md`: one phase at a time, stop after each, wait for "continue".
 - On the work PC, Claude cannot push (SSH key denied); the user pushes.
+- On the work PC, ktlint and detekt skip the Android modules. Before committing Android code, run them from a
+  throwaway Gradle project whose source folders point at `app/` and `platform/` (lint needs no SDK).
 
 ## Where the state is
 - `PROGRESS.md`: what is done, what is next. Read it first.

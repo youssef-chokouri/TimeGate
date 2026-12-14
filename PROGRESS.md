@@ -41,3 +41,19 @@ Moved to later phases:
 - Unlock count on Android 8.0/8.1 (no keyguard events there): Phase 5.
 - Manual test on a device: needs the usage-access permission (`adb shell appops set com.timegate.app GET_USAGE_STATS allow`
   until onboarding exists in Phase 4).
+
+## Phase 3 — Enforcement
+- [x] Enforcer (check, warnings, extra time) and next gate opening, with tests
+- [x] Room enforcement store
+- [x] Accessibility service, block screen, warning notifications
+- [x] Fallback foreground service and BlockActivity
+- [x] Exact alarm for gate openings; reschedule on boot and time change
+- [x] Debug-only command to create a test rule
+
+Android code (service, block screen, alarms, debug command) is linted but not yet compiled (no SDK).
+
+Known gaps:
+- The block screen covers one app at a time (split screen with two blocked apps).
+- Fallback mode needs "display over other apps"; onboarding asks for it in Phase 4.
+- Picture-in-picture windows are not counted or blocked (needs window content access). Phase 7.
+- Blocking "TimeGate settings" in strict mode: Phase 5.
