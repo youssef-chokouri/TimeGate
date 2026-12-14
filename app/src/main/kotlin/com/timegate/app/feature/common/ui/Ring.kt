@@ -35,12 +35,16 @@ private const val FULL_CIRCLE = 360f
 private const val TOP = -90f
 private const val STROKE_SHARE = 0.09f
 
-/** A progress ring. [progress] null draws only the track; 1 or more turns it red. */
+/** A progress ring. [progress] null draws only the track; by default 1 or more turns it red. */
 @Composable
-fun Ring(progress: Float?, modifier: Modifier = Modifier, size: Dp = 108.dp, center: @Composable () -> Unit) {
+fun Ring(
+    progress: Float?,
+    modifier: Modifier = Modifier,
+    size: Dp = 108.dp,
+    color: Color = if ((progress ?: 0f) >= 1f) Tg.colors.closed else MaterialTheme.colorScheme.primary,
+    center: @Composable () -> Unit
+) {
     val track = Tg.colors.track
-    val full = (progress ?: 0f) >= 1f
-    val color = if (full) Tg.colors.closed else MaterialTheme.colorScheme.primary
     val shown by animateFloatAsState((progress ?: 0f).coerceIn(0f, 1f), label = "ring")
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -61,19 +65,20 @@ fun Ring(progress: Float?, modifier: Modifier = Modifier, size: Dp = 108.dp, cen
 @Composable
 fun BigStepper(value: String, onMinus: (() -> Unit)?, onPlus: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        RoundButton(R.drawable.ic_remove, stringResource(R.string.action_less), onMinus)
+        RoundIconButton(R.drawable.ic_remove, stringResource(R.string.action_less), onMinus)
         Text(
             value,
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f)
         )
-        RoundButton(R.drawable.ic_add, stringResource(R.string.action_more), onPlus)
+        RoundIconButton(R.drawable.ic_add, stringResource(R.string.action_more), onPlus)
     }
 }
 
+/** A 44 dp round button with an icon; a null [onClick] greys it out. */
 @Composable
-private fun RoundButton(icon: Int, description: String, onClick: (() -> Unit)?) {
+fun RoundIconButton(icon: Int, description: String, onClick: (() -> Unit)?) {
     IconButton(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,

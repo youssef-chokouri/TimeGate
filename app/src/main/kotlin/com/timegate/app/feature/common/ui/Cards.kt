@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +51,24 @@ fun GroupCard(content: @Composable ColumnScope.() -> Unit) {
         content = content
     )
 }
+
+/**
+ * One row of a group card inside a LazyColumn, where each row is its own item: the first row gets the top
+ * corners, the last row the bottom ones. Put this before the row's click and padding.
+ */
+@Composable
+fun Modifier.cardSlice(index: Int, count: Int): Modifier {
+    val radius = CORNER
+    val shape = RoundedCornerShape(
+        topStart = if (index == 0) radius else 0.dp,
+        topEnd = if (index == 0) radius else 0.dp,
+        bottomStart = if (index == count - 1) radius else 0.dp,
+        bottomEnd = if (index == count - 1) radius else 0.dp
+    )
+    return fillMaxWidth().clip(shape).background(Tg.colors.card)
+}
+
+private val CORNER = 22.dp
 
 @Composable
 fun RowDivider() {

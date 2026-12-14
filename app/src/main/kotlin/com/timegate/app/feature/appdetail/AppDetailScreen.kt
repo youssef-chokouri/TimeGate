@@ -1,72 +1,150 @@
 package com.timegate.app.feature.appdetail
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.timegate.app.R
+import com.timegate.app.feature.common.AppIcon
 import com.timegate.app.feature.common.BarChart
 import com.timegate.app.feature.common.Overview
 import com.timegate.app.feature.common.OverviewViewModel
-import com.timegate.app.feature.common.Page
 import com.timegate.app.feature.common.Timeline
 import com.timegate.app.feature.common.dayText
 import com.timegate.app.feature.common.durationText
 import com.timegate.app.feature.common.timeText
+import com.timegate.app.feature.common.ui.GroupCard
+import com.timegate.app.feature.common.ui.ListRow
+import com.timegate.app.feature.common.ui.RowDivider
+import com.timegate.app.feature.common.ui.SectionLabel
+import com.timegate.app.feature.common.ui.StatTile
+import com.timegate.app.feature.common.ui.TgCard
+import com.timegate.app.feature.common.ui.TgPage
+import com.timegate.app.feature.common.ui.Tone
+import com.timegate.app.feature.common.ui.fg
 import com.timegate.app.feature.dashboard.statusText
+import com.timegate.app.feature.dashboard.statusTone
+import com.timegate.app.ui.theme.Tg
 import com.timegate.engine.stats.daySegments
 import java.time.Duration
 
 @Composable
-fun AppDetailScreen(viewModel: OverviewViewModel, onEdit: (String) -> Unit) {
+fun AppDetailScreen(viewModel: OverviewViewModel, onBack: () -> Unit, onEdit: (String) -> Unit) {
     val overview by viewModel.state.collectAsStateWithLifecycle()
     val packageName = viewModel.packageName ?: return
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
     }
-    val data = overview ?: return CircularProgressIndicator()
-    Page(data.label(packageName)) {
-        Today(data, packageName)
-        Button(onClick = { onEdit(packageName) }) { Text(stringResource(R.string.action_edit_rules)) }
-        Rules(data, packageName)
-        Text(stringResource(R.string.chart_week), style = MaterialTheme.typography.titleMedium)
-        BarChart(
-            values = data.days.map { it.app(packageName)?.usage?.total ?: Duration.ZERO },
-            labels = data.days.map { dayText(it.date.dayOfWeek) },
-            description = stringResource(R.string.chart_week)
+    val data = overview
+    TgPage(data?.label(packageName).orEmpty(), onBack = onBack) {
+        if (data == null) return@TgPage
+        item { Header(data, packageName) }
+        item { Tiles(data, packageName) }
+        details(data, packageName)
+        item {
+            TgCard {
+                Text(stringResource(R.string.chart_week), style = MaterialTheme.typography.titleMedium)
+                BarChart(
+                    values = data.days.map { it.app(packageName)?.usage?.total ?: Duration.ZERO },
+                    labels = data.days.map { dayText(it.date.dayOfWeek) },
+                    description = stringResource(R.string.chart_week)
+                )
+            }
+        }
+        item { Gates(data, packageName) }
+        item {
+            TgCard {
+                Text(stringResource(R.string.chart_hours), style = MaterialTheme.typography.titleMedium)
+                BarChart(
+                    data.hourly(packageName),
+                    listOf("00", "06", "12", "18", "24"),
+                    stringResource(R.string.chart_hours),
+                    highlight = data.now.atZone(data.zone).hour
+                )
+            }
+        }
+        item {
+            Button(onClick = { onEdit(packageName) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                Text(stringResource(R.string.action_edit_rules))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(data: Overview, packageName: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        AppIcon(packageName, size = 60.dp)
+        Column {
+            val status = statusText(data, packageName).ifEmpty { stringResource(R.string.no_rule) }
+            Text(status, style = MaterialTheme.typography.bodyLarge, color = statusTone(data, packageName).fg())
+            data.rules[packageName]?.pendingFrom?.let {
+                val date = it.atZone(data.zone).toLocalDate()
+                Text(
+                    stringResource(R.string.pending_change, dayText(date.dayOfWeek), timeText(it, data.zone)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Tg.colors.warn
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tiles(data: Overview, packageName: String) {
+    val usage = data.days.last().app(packageName)?.usage
+    val limit = data.rules[packageName]?.rule?.dailyLimit
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatTile(stringResource(R.string.today), durationText(usage?.total?.toMinutes() ?: 0), Modifier.weight(1f))
+        if (limit == null) {
+            StatTile(stringResource(R.string.tile_left), stringResource(R.string.tile_no_limit), Modifier.weight(1f))
+        } else {
+            val left = (limit - (usage?.counted ?: Duration.ZERO)).coerceAtLeast(Duration.ZERO)
+            val tone = if (left.isZero) Tone.CLOSED else Tone.PRIMARY
+            StatTile(stringResource(R.string.tile_left), durationText(left.toMinutes()), Modifier.weight(1f), tone)
+        }
+    }
+}
+
+private fun LazyListScope.details(data: Overview, packageName: String) {
+    item { SectionLabel(stringResource(R.string.details)) }
+    item {
+        val today = data.days.last().app(packageName)
+        val usage = today?.usage
+        GroupCard {
+            ListRow(stringResource(R.string.counted_time, durationText(usage?.counted?.toMinutes() ?: 0)))
+            RowDivider()
+            ListRow(stringResource(R.string.gate_time, durationText(usage?.inOpenGate?.toMinutes() ?: 0)))
+            RowDivider()
+            ListRow(stringResource(R.string.launches, today?.launches ?: 0))
+            RowDivider()
+            ListRow(stringResource(R.string.notifications_count, data.today.notifications[packageName] ?: 0))
+        }
+    }
+}
+
+@Composable
+private fun Gates(data: Overview, packageName: String) {
+    val stored = data.rules[packageName] ?: return
+    TgCard {
+        Text(stringResource(R.string.timeline_today), style = MaterialTheme.typography.titleMedium)
+        Timeline(
+            daySegments(stored.rule.gates, data.days.last().date.dayOfWeek),
+            stringResource(R.string.timeline_today)
         )
-        Text(stringResource(R.string.chart_hours), style = MaterialTheme.typography.titleMedium)
-        BarChart(data.hourly(packageName), listOf("00", "06", "12", "18", "24"), stringResource(R.string.chart_hours))
     }
-}
-
-@Composable
-private fun Today(data: Overview, packageName: String) {
-    val today = data.days.last().app(packageName)
-    val usage = today?.usage
-    Text(durationText(usage?.total?.toMinutes() ?: 0), style = MaterialTheme.typography.displaySmall)
-    Text(stringResource(R.string.counted_time, durationText(usage?.counted?.toMinutes() ?: 0)))
-    Text(stringResource(R.string.gate_time, durationText(usage?.inOpenGate?.toMinutes() ?: 0)))
-    Text(stringResource(R.string.launches, today?.launches ?: 0))
-    Text(stringResource(R.string.notifications_count, data.today.notifications[packageName] ?: 0))
-}
-
-@Composable
-private fun Rules(data: Overview, packageName: String) {
-    val stored = data.rules[packageName] ?: return Text(stringResource(R.string.no_rule))
-    Text(statusText(data, packageName))
-    stored.pendingFrom?.let {
-        val date = it.atZone(data.zone).toLocalDate()
-        Text(stringResource(R.string.pending_change, dayText(date.dayOfWeek), timeText(it, data.zone)))
-    }
-    Timeline(
-        daySegments(stored.rule.gates, data.days.last().date.dayOfWeek),
-        stringResource(R.string.timeline_today)
-    )
 }

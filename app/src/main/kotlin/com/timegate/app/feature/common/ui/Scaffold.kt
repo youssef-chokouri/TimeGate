@@ -21,6 +21,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.timegate.app.R
 import com.timegate.app.ui.theme.Tg
@@ -30,7 +31,7 @@ private val BOTTOM_SPACE = 32.dp
 
 /**
  * A One UI style page: a big title that shrinks into the top bar on scroll, then a list of cards.
- * [subtitle] is a small muted line under the big title.
+ * [subtitle] is a small muted line under the big title. [spacing] is the gap between list items.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +40,7 @@ fun TgPage(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    spacing: Dp = 8.dp,
     content: LazyListScope.() -> Unit
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -73,7 +75,7 @@ fun TgPage(
                 top = padding.calculateTopPadding(),
                 bottom = padding.calculateBottomPadding() + BOTTOM_SPACE
             ),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(spacing)
         ) {
             if (subtitle != null) {
                 item {

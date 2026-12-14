@@ -25,6 +25,9 @@ import com.timegate.engine.time.MINUTES_PER_HOUR
 import java.time.Duration
 
 private const val BAR_SHARE = 0.62f
+
+// A few seconds of use must not draw a full bar.
+private val MIN_SCALE_MS = Duration.ofMinutes(30).toMillis()
 private const val DIM_ALPHA = 0.4f
 private const val MINUTES_PER_DAY = 1440f
 private const val HOURS_PER_DAY = 24
@@ -38,7 +41,7 @@ private const val LABEL_STEP_HOURS = 6
 fun BarChart(values: List<Duration>, labels: List<String>, description: String, highlight: Int = values.lastIndex) {
     val color = MaterialTheme.colorScheme.primary
     val track = Tg.colors.track
-    val max = values.maxOfOrNull { it.toMillis() }?.coerceAtLeast(1) ?: 1
+    val max = (values.maxOfOrNull { it.toMillis() } ?: 0).coerceAtLeast(MIN_SCALE_MS)
     Column {
         Canvas(Modifier.fillMaxWidth().height(110.dp).semantics { contentDescription = description }) {
             val slot = size.width / values.size

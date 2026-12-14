@@ -136,7 +136,7 @@ private fun NavGraphBuilder.main(navController: NavHostController) {
     composable(APPS) { AppsScreen(hiltViewModel(), openApp) { navController.navigate(GROUP) } }
     composable(GROUP) { Locked { GroupScreen(hiltViewModel()) } }
     composable("$DETAIL/{$PACKAGE_ARG}") {
-        AppDetailScreen(hiltViewModel()) { navController.navigate("$EDIT/$it") }
+        AppDetailScreen(hiltViewModel(), { navController.popBackStack() }) { navController.navigate("$EDIT/$it") }
     }
     composable("$EDIT/{$PACKAGE_ARG}") {
         Locked { GateEditorScreen(hiltViewModel()) { navController.popBackStack() } }

@@ -81,8 +81,9 @@
     <string name="hours_minutes">%1$d h %2$d min</string>
     <string name="step_up">+%1$d</string>
     <string name="step_down">-%1$d</string>
-    <string name="from_time">From %1$s</string>
-    <string name="to_time">To %1$s</string>
+    <string name="time_from">From</string>
+    <string name="time_to">To</string>
+    <string name="every_day">Every day</string>
     <string name="today">Today</string>
     <string name="week">Week</string>
     <string name="of_limits">%1$s used of %2$s in daily limits</string>
@@ -104,6 +105,19 @@
     <string name="status_limit">Limit %1$s a day</string>
     <string name="status_has_gates">Has gates</string>
     <string name="search_apps">Search apps</string>
+    <plurals name="apps_with_rules">
+        <item quantity="one">%1$d app with rules</item>
+        <item quantity="other">%1$d apps with rules</item>
+    </plurals>
+    <string name="filter_all">All</string>
+    <string name="filter_limited">Limited</string>
+    <string name="filter_blocked">Blocked now</string>
+    <string name="pill_free">Free now</string>
+    <string name="pill_blocked">Blocked</string>
+    <string name="pill_left">%1$s left</string>
+    <string name="tile_left">Left</string>
+    <string name="tile_no_limit">No limit</string>
+    <string name="details">Details</string>
     <string name="counted_time">Counted toward the limit: %1$s</string>
     <string name="gate_time">In Open Gates: %1$s</string>
     <string name="launches">Opened: %1$d</string>
@@ -115,7 +129,12 @@
     <string name="daily_limit">Daily limit</string>
     <string name="open_cap">Limit time inside an Open Gate</string>
     <string name="allow_extra_time">Allow extra time once a day</string>
-    <string name="warn_before">Warn me before blocking:</string>
+    <string name="warn_before">Warn me before blocking</string>
+    <string name="dial_description">The gates of the chosen day on a 24 hour clock</string>
+    <string name="gates">Gates</string>
+    <string name="gate_open_note">Open Gate, not counted</string>
+    <string name="gate_times">%1$s – %2$s</string>
+    <string name="options">Options</string>
     <string name="issue_times">A gate needs different start and end times.</string>
     <string name="issue_days">A gate needs at least one day.</string>
     <string name="issue_overlap">Two gates of the same kind overlap. Change one of them.</string>

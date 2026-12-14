@@ -28,3 +28,13 @@ fun timeText(instant: Instant, zone: ZoneId): String =
     DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone).format(instant)
 
 fun dayText(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+
+fun dayLetter(day: DayOfWeek): String = day.getDisplayName(TextStyle.NARROW, Locale.getDefault())
+
+/** "Every day", or the short day names in week order. */
+@Composable
+fun daysText(days: Set<DayOfWeek>): String = if (days.size == DayOfWeek.entries.size) {
+    stringResource(R.string.every_day)
+} else {
+    DayOfWeek.entries.filter { it in days }.joinToString(", ") { dayText(it) }
+}

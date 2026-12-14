@@ -17,7 +17,9 @@ import com.timegate.platform.schedule.OpeningAlarm
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +58,9 @@ class GateEditorViewModel @Inject constructor(
     private val packageName: String = checkNotNull(handle[PACKAGE_ARG])
     private val mutableState = MutableStateFlow(GateEditorUiState())
     val state: StateFlow<GateEditorUiState> = mutableState.asStateFlow()
+
+    /** The day the dial shows first. */
+    val today: DayOfWeek = LocalDate.now(clock).dayOfWeek
 
     init {
         viewModelScope.launch {
