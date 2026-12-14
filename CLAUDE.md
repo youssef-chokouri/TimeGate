@@ -44,7 +44,7 @@ Packages `com.timegate.<module>.<area>`; app features under `com.timegate.app.fe
 `XxxScreen` + `XxxViewModel` + `XxxUiState`; `XxxRepository`; Room `XxxEntity` / `XxxDao`.
 
 ## Gate and quota rules (PLAN §4)
-- Priority: Closed Gate > Open Gate > quota.
+- Priority: bedtime > focus > Closed Gate > Open Gate > quota.
 - Open Gate time is not counted toward the daily limit and stays usable when the quota is gone.
 - Optional Open Gate cap is per gate instance (an overnight gate has one budget).
 - Closed Gate blocks regardless of quota.

@@ -69,3 +69,17 @@ Moved to later phases:
 - Notification access (listener): Phase 5, with the listener itself.
 - Do Not Disturb access and grayscale: Phase 5, with bedtime.
 - "Service was stopped" watchdog (PLAN §8): Phase 7, with process-death recovery.
+
+## Phase 5 — UI, focus, bedtime, strict mode
+- [x] Engine: focus and bedtime blocks, hourly and timeline data, PIN hashing, with tests
+- [x] Data: rule repository with delayed changes, focus, settings, statistics, with tests
+- [x] Screens: dashboard, apps, app detail, gate editor, focus, bedtime, settings, PIN
+- [x] Android: notification counting, Do Not Disturb, grayscale, bedtime alarms
+
+Screens and Android features are linted but not yet compiled (no SDK).
+
+Known gaps:
+- No ViewModel or Compose UI tests yet (they need the home PC).
+- No "start when charging" for bedtime, no dim-screen fallback for grayscale.
+- Strict mode does not cover TimeGate's own App info page.
+- App lists have no icons.

@@ -29,3 +29,16 @@
 | 2026-12-14 | PLAN §7: illustrated 2-step hint per permission row? | No pictures yet; one sentence of "why", and written steps for phone makers. | Settings pages differ per phone and OS version. |
 | 2026-12-14 | New libraries for onboarding. | `datastore-preferences`, `hilt-lifecycle-viewmodel-compose`, `lifecycle-runtime-compose`. | DataStore is in the stack; the other two give `hiltViewModel()` and lifecycle-aware state in Compose. |
 | 2026-12-14 | PLAN §8: pick the OEM screen with `resolveActivity`? | Try to start each candidate, else open App info. | Resolving would need every OEM package declared in `<queries>`. |
+| 2026-12-14 | PLAN §10: drag handles on the gate timeline? | Time pickers for start and end; the 24 h bar is a preview. | Overnight gates and 5-minute steps are easy with pickers, hard with handles. |
+| 2026-12-14 | PLAN §10: separate Insights screen (unlock trend, notifications per app)? | Unlocks, notifications and blocked attempts are on the dashboard; per-app notifications on app detail. No unlock trend. | One screen less for the same numbers. |
+| 2026-12-14 | Focus apps: per schedule or one list? | One list, used by the manual switch and all schedules. | Simpler to set up. |
+| 2026-12-14 | Which apps does bedtime block? | Apps that have a rule, plus the focus apps. It beats gates and quota, and has no break. | Never blocks the phone or alarm apps unless the user chose them. |
+| 2026-12-14 | Bedtime "start when charging" and dim-screen fallback for grayscale? | Not built. Grayscale needs the adb command shown on screen. | Both need a running service or overlay of their own. |
+| 2026-12-14 | Strict mode: an edit that both tightens and loosens? | The whole edit waits until 07:00. | Merging half an edit would surprise the user. |
+| 2026-12-14 | Strict mode: switching it off? | Takes effect at 07:00 the next day. | Otherwise it can be bypassed in two taps. |
+| 2026-12-14 | Strict mode: focus and bedtime changes? | Behind the PIN, applied at once. | Only rules have a delayed version. |
+| 2026-12-14 | PLAN §5: cover TimeGate's Settings and App info pages in strict mode? | Not built. | The page cannot be told apart without reading window content (PLAN §9 keeps that off). |
+| 2026-12-14 | Biometric unlock? | Android's own prompt on Android 11+, as an option beside the required PIN. | No extra library. |
+| 2026-12-14 | Where are notification access and Do Not Disturb access asked? | On the dashboard and bedtime screens, not in the setup checklist. | Asked where they are used. |
+| 2026-12-14 | Settings for retention, ongoing notification, widget? | Phase 6, with those features. Warning time is set per app. | They belong to Phase 6. |
+| 2026-12-14 | New library. | `androidx.annotation` in `:platform`. | Marks the Android 11 biometric call for the compiler and lint. |
