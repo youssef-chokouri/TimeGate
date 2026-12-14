@@ -5,11 +5,13 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.timegate.engine.mode.Window
 import com.timegate.engine.model.daysFromMask
 import com.timegate.engine.model.toMask
+import com.timegate.engine.report.DEFAULT_RETENTION_DAYS
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -27,7 +29,12 @@ data class Settings(
     val breakUntil: Instant? = null,
     val bedtime: Window? = null,
     val bedtimeDnd: Boolean = false,
-    val bedtimeGrayscale: Boolean = false
+    val bedtimeGrayscale: Boolean = false,
+    val retentionDays: Int = DEFAULT_RETENTION_DAYS,
+    val ongoingNotification: Boolean = false,
+    val weeklyReport: Boolean = true,
+    val reportShownAt: Instant? = null,
+    val prunedAt: Instant? = null
 ) {
     fun strictAt(now: Instant): Boolean = strictOn && (strictOffAt == null || now < strictOffAt)
 }
@@ -56,7 +63,12 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         breakUntil = stored[BREAK_UNTIL]?.let(Instant::ofEpochMilli),
         bedtime = stored[BEDTIME]?.let(::window),
         bedtimeDnd = stored[BEDTIME_DND] == true,
-        bedtimeGrayscale = stored[BEDTIME_GRAYSCALE] == true
+        bedtimeGrayscale = stored[BEDTIME_GRAYSCALE] == true,
+        retentionDays = stored[RETENTION_DAYS] ?: DEFAULT_RETENTION_DAYS,
+        ongoingNotification = stored[ONGOING] == true,
+        weeklyReport = stored[WEEKLY_REPORT] != false,
+        reportShownAt = stored[REPORT_SHOWN_AT]?.let(Instant::ofEpochMilli),
+        prunedAt = stored[PRUNED_AT]?.let(Instant::ofEpochMilli)
     )
 
     private fun write(stored: MutablePreferences, settings: Settings) {
@@ -69,6 +81,11 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         stored.put(BEDTIME, settings.bedtime?.let { "${it.startMin},${it.endMin},${it.days.toMask()}" })
         stored[BEDTIME_DND] = settings.bedtimeDnd
         stored[BEDTIME_GRAYSCALE] = settings.bedtimeGrayscale
+        stored[RETENTION_DAYS] = settings.retentionDays
+        stored[ONGOING] = settings.ongoingNotification
+        stored[WEEKLY_REPORT] = settings.weeklyReport
+        stored.put(REPORT_SHOWN_AT, settings.reportShownAt?.toEpochMilli())
+        stored.put(PRUNED_AT, settings.prunedAt?.toEpochMilli())
     }
 
     private fun <T> MutablePreferences.put(key: Preferences.Key<T>, value: T?) {
@@ -91,5 +108,10 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         val BEDTIME = stringPreferencesKey("bedtime")
         val BEDTIME_DND = booleanPreferencesKey("bedtime_dnd")
         val BEDTIME_GRAYSCALE = booleanPreferencesKey("bedtime_grayscale")
+        val RETENTION_DAYS = intPreferencesKey("retention_days")
+        val ONGOING = booleanPreferencesKey("ongoing_notification")
+        val WEEKLY_REPORT = booleanPreferencesKey("weekly_report")
+        val REPORT_SHOWN_AT = longPreferencesKey("report_shown_at")
+        val PRUNED_AT = longPreferencesKey("pruned_at")
     }
 }

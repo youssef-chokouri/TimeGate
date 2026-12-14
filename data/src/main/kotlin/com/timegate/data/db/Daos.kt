@@ -70,6 +70,16 @@ interface RuleDao {
         insertGates(gates.map { it.copy(id = 0, ruleId = ruleId) })
     }
 
+    @Query("DELETE FROM monitored_app")
+    suspend fun deleteAllApps()
+
+    /** Replaces every rule at once. */
+    @Transaction
+    suspend fun replaceAll(rules: List<Triple<MonitoredAppEntity, AppRuleEntity, List<GateEntity>>>) {
+        deleteAllApps()
+        rules.forEach { (app, rule, gates) -> saveRule(app, rule, gates) }
+    }
+
     @Query("SELECT label FROM monitored_app WHERE package_name = :packageName")
     suspend fun label(packageName: String): String?
 }
@@ -184,6 +194,15 @@ interface FocusDao {
 
     @Query("DELETE FROM focus_schedule WHERE id = :id")
     suspend fun deleteSchedule(id: Long)
+
+    @Query("DELETE FROM focus_schedule")
+    suspend fun deleteAllSchedules()
+
+    @Transaction
+    suspend fun replaceSchedules(schedules: List<FocusScheduleEntity>) {
+        deleteAllSchedules()
+        schedules.forEach { upsertSchedule(it) }
+    }
 
     @Query("SELECT * FROM focus_schedule")
     fun schedules(): Flow<List<FocusScheduleEntity>>

@@ -7,6 +7,7 @@ import java.time.DayOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -75,5 +76,32 @@ class SettingsModesTest {
         assertTrue(settings.strictAt(end.minusMillis(1)))
         assertFalse(settings.strictAt(end))
         assertFalse(settings.strictAt(end.plusMillis(1)))
+    }
+
+    @Test
+    fun `report and retention settings have their defaults`() = runBlocking {
+        val settings = newStore().settings.first()
+        assertEquals(90, settings.retentionDays)
+        assertFalse(settings.ongoingNotification)
+        assertTrue(settings.weeklyReport)
+        assertNull(settings.reportShownAt)
+        assertNull(settings.prunedAt)
+    }
+
+    @Test
+    fun `report and retention settings round trip through update, and null clears the two times`() = runBlocking {
+        val store = newStore()
+        val changed = Settings(
+            retentionDays = 365,
+            ongoingNotification = true,
+            weeklyReport = false,
+            reportShownAt = local(DAY, 9),
+            prunedAt = local(NEXT_DAY, 3)
+        )
+        store.update { changed }
+        assertEquals(changed, store.settings.first())
+
+        store.update { it.copy(reportShownAt = null, prunedAt = null) }
+        assertEquals(changed.copy(reportShownAt = null, prunedAt = null), store.settings.first())
     }
 }
