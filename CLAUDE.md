@@ -3,6 +3,8 @@
 Android screen-time app: per-app gates (time windows open or closed) plus a daily quota.
 Spec: `docs/PLAN.md`. Deviations: `DECISIONS.md`. Status and TODOs: `PROGRESS.md`.
 
+@docs/MEMORY.md
+
 ## Stack
 Kotlin, Jetpack Compose (Material 3), MVVM + Clean Architecture, Hilt, Room, DataStore, WorkManager,
 Coroutines/Flow, Navigation Compose. Gradle Kotlin DSL + `gradle/libs.versions.toml`.
@@ -59,3 +61,10 @@ Packages `com.timegate.<module>.<area>`; app features under `com.timegate.app.fe
 Plugins caveman, ponytail, superpowers come from `.claude/settings.json` (`ui-ux-pro-max` disabled).
 Install by hand: rtk (github.com/rtk-ai/rtk), token-savior (github.com/Mibayy/token-savior),
 code-review-graph (github.com/tirth8205/code-review-graph).
+
+## New machine
+1. `git pull`, open the folder in Claude Code, trust it, accept the plugin install prompt.
+2. Install rtk, token-savior and code-review-graph (links above).
+3. Open the folder once in Android Studio: it creates `local.properties` (SDK path).
+4. JDK 17. Then `./gradlew assembleDebug test ktlintCheck detekt lintDebug`.
+5. Say "continue" to resume from `PROGRESS.md`.
