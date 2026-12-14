@@ -159,9 +159,11 @@
     <string name="break_until">Break until %1$s</string>
     <string name="bedtime_title">Bedtime</string>
     <string name="bedtime_body">During bedtime, apps with rules and focus apps are paused.</string>
-    <string name="bedtime_on">Bedtime</string>
     <string name="bedtime_dnd">Do Not Disturb</string>
     <string name="bedtime_grayscale">Grayscale screen</string>
+    <string name="bedtime_rest">until %1$s · %2$s of rest</string>
+    <string name="while_you_sleep">While you sleep</string>
+    <string name="needs_setup">Needs one setup step</string>
     <string name="grayscale_help">Grayscale needs one command from a computer:\nadb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="strict_mode">Strict mode</string>
     <string name="strict_body">Looser rules wait until 07:00 the next day. No extra time and no breaks. Set a PIN first.</string>

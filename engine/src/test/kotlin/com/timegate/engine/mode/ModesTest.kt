@@ -125,6 +125,15 @@ class ModesTest {
     }
 
     @Test
+    fun `windowLength counts across midnight, and an equal start and end is a whole day`() {
+        val hours = { h: Long -> java.time.Duration.ofHours(h) }
+        assertEquals(hours(8), windowLength(Window(1380, 420)))
+        assertEquals(hours(8), windowLength(Window(540, 1020)))
+        assertEquals(hours(6), windowLength(Window(1080, 1440)))
+        assertEquals(hours(24), windowLength(Window(600, 600)))
+    }
+
+    @Test
     fun `focus does not pause an app outside the focus apps`() {
         val modes = Modes(focusApps = setOf(OTHER_PKG), focusOn = true)
         assertNull(pauseFor(PKG, hasRule = false, modes, local(DAY, 14), PARIS))

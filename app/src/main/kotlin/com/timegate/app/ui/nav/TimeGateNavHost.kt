@@ -142,7 +142,7 @@ private fun NavGraphBuilder.main(navController: NavHostController) {
         Locked { GateEditorScreen(hiltViewModel()) { navController.popBackStack() } }
     }
     composable(FOCUS) { Locked { FocusScreen(hiltViewModel()) { navController.navigate(BEDTIME) } } }
-    composable(BEDTIME) { Locked { BedtimeScreen(hiltViewModel()) } }
+    composable(BEDTIME) { Locked { BedtimeScreen(hiltViewModel()) { navController.popBackStack() } } }
     composable(SETTINGS) {
         Locked { SettingsScreen({ navController.navigate(SETUP) }, { navController.navigate(REPORT) }) }
     }

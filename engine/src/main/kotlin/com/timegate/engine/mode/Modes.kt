@@ -6,6 +6,7 @@ import com.timegate.engine.model.Gate
 import com.timegate.engine.model.GateType
 import com.timegate.engine.model.GroupLimit
 import com.timegate.engine.time.Interval
+import com.timegate.engine.time.MINUTES_PER_DAY
 import com.timegate.engine.time.expandGates
 import com.timegate.engine.time.quotaDay
 import com.timegate.engine.time.union
@@ -40,6 +41,12 @@ data class Modes(
     /** Apps that show a countdown before they open. */
     val pauseApps: Set<String> = emptySet()
 )
+
+/** Clock length of [window]; an end at or before the start is on the next day. DST is not looked at. */
+fun windowLength(window: Window): Duration {
+    val end = if (window.endMin <= window.startMin) window.endMin + MINUTES_PER_DAY else window.endMin
+    return Duration.ofMinutes((end - window.startMin).toLong())
+}
 
 fun bedtimeActive(modes: Modes, now: Instant, zone: ZoneId): Boolean =
     listOfNotNull(modes.bedtime).intervals(now, zone).any { now in it }
