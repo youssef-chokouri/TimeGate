@@ -1,4 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TimeGate</string>
+
+    <string name="action_next">Next</string>
+    <string name="action_back">Back</string>
+    <string name="action_done">Done</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_show_how">Show how</string>
+    <string name="action_accept">Accept</string>
+    <string name="action_not_now">Not now</string>
+    <string name="action_app_info">App info</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_setup_health">Setup health</string>
+
+    <string name="welcome_title">Welcome to TimeGate</string>
+    <string name="welcome_body">Choose when each app is open and how long you can use it. Everything stays on your phone.</string>
+    <string name="gates_intro_title">How gates work</string>
+    <string name="intro_limit_title">Daily limit</string>
+    <string name="intro_limit_body">For example 1 hour of Facebook per day. After that it is blocked until tomorrow.</string>
+    <string name="intro_open_title">Open Gate</string>
+    <string name="intro_open_body">A time window that does not use your limit. For example 19:00 to 20:00 is always free.</string>
+    <string name="intro_closed_title">Closed Gate</string>
+    <string name="intro_closed_body">A time window when the app is blocked, even if you have time left.</string>
+
+    <string name="setup_title">Set up TimeGate</string>
+    <string name="level_none">Allow usage access to start.</string>
+    <string name="level_stats_only">You get statistics and warnings. Apps are not blocked yet.</string>
+    <string name="level_fallback">Apps are blocked, with about one second of delay.</string>
+    <string name="level_full">Apps are blocked at once.</string>
+    <string name="importance_required">Required</string>
+    <string name="importance_recommended">Recommended</string>
+    <string name="importance_optional">Optional</string>
+    <string name="status_done">Done</string>
+
+    <string name="step_usage_title">Usage access</string>
+    <string name="step_usage_why">To measure how long you use each app.</string>
+    <string name="step_accessibility_title">Accessibility service</string>
+    <string name="step_accessibility_why">To close an app as soon as its gate is closed.</string>
+    <string name="step_notifications_title">Notifications</string>
+    <string name="step_notifications_why">To warn you 5 minutes before an app is blocked.</string>
+    <string name="step_overlay_title">Display over other apps</string>
+    <string name="step_overlay_why">To show the block screen without the accessibility service.</string>
+    <string name="step_alarm_title">Exact alarms</string>
+    <string name="step_alarm_why">So gate notifications arrive on the minute.</string>
+    <string name="step_battery_title">Battery: no restrictions</string>
+    <string name="step_battery_why">So Android does not stop TimeGate in the background. Find TimeGate in the list and turn optimisation off.</string>
+    <string name="step_autostart_title">Keep running on this phone</string>
+    <string name="step_autostart_why">This phone maker stops apps in the background unless you allow it.</string>
+
+    <string name="disclosure_title">Why TimeGate needs accessibility</string>
+    <string name="disclosure_body">TimeGate uses the accessibility service to see which app is on screen, so it can close that app when your limit is reached or its gate is closed. It does not read what you type or see, and nothing leaves your phone.\n\nIf the switch is greyed out, open App info, then the menu, then \"Allow restricted settings\".</string>
+
+    <string name="oem_xiaomi">1. Turn on Autostart for TimeGate.\n2. In App info, set Battery saver to \"No restrictions\".\n3. In Recents, lock TimeGate.</string>
+    <string name="oem_samsung">1. Open Settings, then Battery, then Background usage limits.\n2. Add TimeGate to \"Never sleeping apps\".</string>
+    <string name="oem_huawei">1. Open App launch for TimeGate.\n2. Choose \"Manage manually\".\n3. Turn on all three switches.</string>
+    <string name="oem_oppo">1. Open the startup manager.\n2. Allow TimeGate to start.\n3. In App info, allow background activity.</string>
+    <string name="oem_vivo_oneplus">1. Allow TimeGate to auto-launch or start in the background.\n2. In App info, turn off battery optimisation.</string>
+    <string name="oem_other">In App info, allow TimeGate to run in the background.</string>
 </resources>
