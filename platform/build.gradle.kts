@@ -26,4 +26,6 @@ kotlin {
 dependencies {
     implementation(project(":engine"))
     implementation(project(":data"))
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.kotlinx.coroutines.core)
 }
