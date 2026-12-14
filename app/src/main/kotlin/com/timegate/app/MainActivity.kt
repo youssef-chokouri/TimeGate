@@ -7,6 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import com.timegate.app.ui.nav.TimeGateNavHost
 import com.timegate.app.ui.theme.TimeGateTheme
 import com.timegate.platform.enforce.MonitorService
+import com.timegate.platform.surface.EXTRA_SCREEN
+import com.timegate.platform.surface.SCREEN_REPORT
 import com.timegate.platform.tracking.IngestionWorker
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -22,9 +24,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Only on a fresh start: a recreated activity keeps the screen the user was on.
+        val openReport = savedInstanceState == null && intent.getStringExtra(EXTRA_SCREEN) == SCREEN_REPORT
         setContent {
             TimeGateTheme {
-                TimeGateNavHost()
+                TimeGateNavHost(openReport)
             }
         }
     }

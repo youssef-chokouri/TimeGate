@@ -1,6 +1,7 @@
 package com.timegate.app
 
 import android.app.Application
+import com.timegate.data.MaintenanceRepository
 import com.timegate.data.SettingsStore
 import com.timegate.data.StatsRepository
 import com.timegate.engine.enforce.EnforcementStore
@@ -29,6 +30,9 @@ class TimeGateApp :
 
     @Inject
     override lateinit var settingsStore: SettingsStore
+
+    @Inject
+    override lateinit var maintenance: MaintenanceRepository
 
     override fun onCreate() {
         super.onCreate()

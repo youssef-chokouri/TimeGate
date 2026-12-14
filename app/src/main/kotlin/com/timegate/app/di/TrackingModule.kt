@@ -2,8 +2,10 @@ package com.timegate.app.di
 
 import android.content.Context
 import androidx.room.Room
+import com.timegate.data.BackupRepository
 import com.timegate.data.EnforcementData
 import com.timegate.data.FocusRepository
+import com.timegate.data.MaintenanceRepository
 import com.timegate.data.RoomUsageStore
 import com.timegate.data.RuleRepository
 import com.timegate.data.SettingsStore
@@ -41,6 +43,15 @@ object TrackingModule {
     @Provides
     @Singleton
     fun focus(database: TimeGateDatabase): FocusRepository = FocusRepository(database)
+
+    @Provides
+    @Singleton
+    fun maintenance(database: TimeGateDatabase): MaintenanceRepository = MaintenanceRepository(database)
+
+    @Provides
+    @Singleton
+    fun backup(database: TimeGateDatabase, settings: SettingsStore): BackupRepository =
+        BackupRepository(database, settings)
 
     @Provides
     @Singleton

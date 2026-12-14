@@ -23,7 +23,12 @@ import com.timegate.platform.device.DeviceUnlock
 import java.time.ZoneId
 
 @Composable
-fun SettingsScreen(onSetupHealth: () -> Unit, viewModel: LockViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onSetupHealth: () -> Unit,
+    onReport: () -> Unit,
+    viewModel: LockViewModel = hiltViewModel(),
+    data: SettingsViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var pin by remember { mutableStateOf("") }
     Page(stringResource(R.string.nav_settings)) {
@@ -64,6 +69,8 @@ fun SettingsScreen(onSetupHealth: () -> Unit, viewModel: LockViewModel = hiltVie
                 onChange = viewModel::setDeviceUnlock
             )
         }
+        HistorySection(data, onReport)
+        BackupSection(data, current.strict)
         OutlinedButton(onClick = onSetupHealth) { Text(stringResource(R.string.action_setup_health)) }
     }
 }

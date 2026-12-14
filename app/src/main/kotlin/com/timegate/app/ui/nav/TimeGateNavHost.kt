@@ -8,6 +8,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,6 +34,7 @@ import com.timegate.app.feature.onboarding.GatesIntroScreen
 import com.timegate.app.feature.onboarding.SetupScreen
 import com.timegate.app.feature.onboarding.SetupViewModel
 import com.timegate.app.feature.onboarding.WelcomeScreen
+import com.timegate.app.feature.report.ReportScreen
 import com.timegate.app.feature.settings.SettingsScreen
 
 private const val WELCOME = "welcome"
@@ -46,6 +48,7 @@ private const val SETTINGS = "settings"
 private const val BEDTIME = "bedtime"
 private const val DETAIL = "detail"
 private const val EDIT = "edit"
+private const val REPORT = "report"
 
 /** The bottom bar tabs: route to label. */
 private val TABS = listOf(
@@ -56,13 +59,17 @@ private val TABS = listOf(
 )
 
 @Composable
-fun TimeGateNavHost(start: StartViewModel = hiltViewModel()) {
+fun TimeGateNavHost(openReport: Boolean = false, start: StartViewModel = hiltViewModel()) {
     val onboardingDone by start.onboardingDone.collectAsStateWithLifecycle()
     Surface(modifier = Modifier.fillMaxSize()) {
         // Nothing is drawn until the setting is read, so the wrong first screen never flashes.
         val done = onboardingDone ?: return@Surface
         val navController = rememberNavController()
         val route = navController.currentBackStackEntryAsState().value?.destination?.route
+        // Tapping the weekly report notification lands on the report.
+        LaunchedEffect(Unit) {
+            if (openReport && done) navController.navigate(REPORT)
+        }
         Scaffold(bottomBar = { if (TABS.any { it.first == route }) Tabs(navController, route) }) { padding ->
             NavHost(
                 navController,
@@ -116,7 +123,10 @@ private fun NavGraphBuilder.main(navController: NavHostController) {
     }
     composable(FOCUS) { Locked { FocusScreen(hiltViewModel()) { navController.navigate(BEDTIME) } } }
     composable(BEDTIME) { Locked { BedtimeScreen(hiltViewModel()) } }
-    composable(SETTINGS) { Locked { SettingsScreen({ navController.navigate(SETUP) }) } }
+    composable(SETTINGS) {
+        Locked { SettingsScreen({ navController.navigate(SETUP) }, { navController.navigate(REPORT) }) }
+    }
+    composable(REPORT) { ReportScreen(hiltViewModel()) }
 }
 
 @Composable
