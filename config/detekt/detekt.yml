@@ -1,3 +1,10 @@
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable']
+  # Files are named after the job they do (GateValidator), not the one result type they declare.
+  MatchingDeclarationName:
+    active: false
+
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
