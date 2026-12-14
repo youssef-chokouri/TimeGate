@@ -18,6 +18,7 @@ private const val REASON = "reason"
 private const val UNTIL = "until"
 private const val NEXT_OPEN = "next_open"
 private const val CAN_ADD_TIME = "can_add_time"
+private const val CAN_TAKE_BREAK = "can_take_break"
 private const val NONE = -1L
 
 /** Block screen for fallback mode, when there is no accessibility service to draw an overlay. */
@@ -41,14 +42,19 @@ class BlockActivity : Activity() {
 
     private fun render(intent: Intent) {
         val app = intent.blockedApp() ?: return finish()
-        setContentView(
-            blockView(this, app, ::goHome) { amount ->
-                scope.launch {
-                    (applicationContext as TimeGateHost).enforcer.addExtraTime(app.packageName, amount)
-                    finish()
-                }
+        val host = applicationContext as TimeGateHost
+        fun thenClose(work: suspend () -> Unit) {
+            scope.launch {
+                work()
+                finish()
             }
+        }
+        val actions = BlockActions(
+            close = ::goHome,
+            extraTime = { amount -> thenClose { host.enforcer.addExtraTime(app.packageName, amount) } },
+            takeBreak = { thenClose { host.takeBreak() } }
         )
+        setContentView(blockView(this, app, actions))
     }
 
     private fun goHome() {
@@ -63,7 +69,8 @@ class BlockActivity : Activity() {
         val reason = BlockReason.valueOf(getStringExtra(REASON) ?: return null)
         val nextOpen = getLongExtra(NEXT_OPEN, NONE).takeIf { it != NONE }?.let(Instant::ofEpochMilli)
         val block = Decision.Block(reason, Instant.ofEpochMilli(getLongExtra(UNTIL, 0)), nextOpen)
-        return BlockedApp(packageName, block, getBooleanExtra(CAN_ADD_TIME, false))
+        val canAddTime = getBooleanExtra(CAN_ADD_TIME, false)
+        return BlockedApp(packageName, block, canAddTime, getBooleanExtra(CAN_TAKE_BREAK, false))
     }
 
     internal companion object {
@@ -74,5 +81,6 @@ class BlockActivity : Activity() {
             .putExtra(UNTIL, app.block.until.toEpochMilli())
             .putExtra(NEXT_OPEN, app.block.nextOpen?.toEpochMilli() ?: NONE)
             .putExtra(CAN_ADD_TIME, app.canAddTime)
+            .putExtra(CAN_TAKE_BREAK, app.canTakeBreak)
     }
 }

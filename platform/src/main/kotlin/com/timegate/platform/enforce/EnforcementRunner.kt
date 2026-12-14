@@ -57,6 +57,13 @@ internal class EnforcementRunner(
         }
     }
 
+    fun takeBreak() {
+        scope.launch {
+            host.takeBreak()
+            clear()
+        }
+    }
+
     private suspend fun runCheck(foreground: String?) {
         val result = host.enforcer.check(foreground, homePackages)
         result.warnings.forEach(::warn)

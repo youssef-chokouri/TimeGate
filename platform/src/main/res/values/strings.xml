@@ -10,6 +10,11 @@
     <string name="block_closed_body">%1$s is closed until %2$s.</string>
     <string name="block_cap_title">Gate time used up</string>
     <string name="block_cap_body">You\'ve used all the gate time for %1$s. Blocked until %2$s.</string>
+    <string name="block_focus_title">Focus mode is on</string>
+    <string name="block_focus_body">%1$s is paused by focus mode.</string>
+    <string name="block_bedtime_title">Bedtime</string>
+    <string name="block_bedtime_body">%1$s is paused until %2$s.</string>
+    <string name="action_break">Take a 5-min break</string>
     <string name="time_tomorrow">tomorrow at %1$s</string>
     <string name="action_close">Close</string>
     <string name="action_extra_time">+%1$d min</string>

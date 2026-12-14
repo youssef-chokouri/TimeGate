@@ -26,6 +26,7 @@ kotlin {
 dependencies {
     implementation(project(":engine"))
     implementation(project(":data"))
+    implementation(libs.androidx.annotation)
     implementation(libs.androidx.work.runtime)
     implementation(libs.kotlinx.coroutines.android) // Dispatchers.Main
 }

@@ -7,8 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.timegate.engine.enforce.nextOpenings
+import com.timegate.engine.mode.nextPauseChange
 import com.timegate.platform.R
 import com.timegate.platform.TimeGateHost
+import com.timegate.platform.device.Bedtime
 import com.timegate.platform.enforce.Channel
 import com.timegate.platform.enforce.appLabel
 import com.timegate.platform.enforce.notification
@@ -23,18 +25,23 @@ import kotlinx.coroutines.launch
 private const val WINDOW_MS = 60_000L
 private const val AT = "at"
 
-/** One alarm for the next moment any Open Gate opens. */
+/** One alarm for the next moment an Open Gate opens or bedtime starts or ends. */
 object OpeningAlarm {
     suspend fun schedule(context: Context) {
         val host = context.applicationContext as TimeGateHost
-        val next = nextOpenings(host.enforcementStore.rules(), Instant.now(), ZoneId.systemDefault()).firstOrNull()
+        Bedtime.sync(context)
+        val now = Instant.now()
+        val zone = ZoneId.systemDefault()
+        val opening = nextOpenings(host.enforcementStore.rules(), now, zone).firstOrNull()?.at
+        val bedtime = host.enforcementStore.modes().copy(focusWindows = emptyList(), breakUntil = null)
+        val next = listOfNotNull(opening, nextPauseChange(bedtime, now, zone)).minOrNull()
         val alarms = context.getSystemService(AlarmManager::class.java)
-        val pending = pendingIntent(context, next?.at)
+        val pending = pendingIntent(context, next)
         if (next == null) {
             alarms.cancel(pending)
             return
         }
-        val at = next.at.toEpochMilli()
+        val at = next.toEpochMilli()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         } else {

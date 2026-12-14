@@ -41,6 +41,14 @@ object GrantIntents {
         if (!opened) tryStart(context, appDetails(context))
     }
 
+    fun openNotificationAccess(context: Context) {
+        tryStart(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
+
+    fun openDndAccess(context: Context) {
+        tryStart(context, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+    }
+
     fun openAppDetails(context: Context) {
         tryStart(context, appDetails(context))
     }

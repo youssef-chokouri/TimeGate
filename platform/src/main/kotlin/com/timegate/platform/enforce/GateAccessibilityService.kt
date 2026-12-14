@@ -32,7 +32,8 @@ class GateAccessibilityService : AccessibilityService() {
     private fun block(app: BlockedApp) {
         removeOverlay()
         performGlobalAction(GLOBAL_ACTION_HOME)
-        val view = blockView(this, app, ::removeOverlay) { runner.addExtraTime(app.packageName, it) }
+        val actions = BlockActions(::removeOverlay, { runner.addExtraTime(app.packageName, it) }, runner::takeBreak)
+        val view = blockView(this, app, actions)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,

@@ -18,8 +18,10 @@ private const val TITLE_SP = 26f
 private const val BODY_SP = 18f
 private const val PADDING_DP = 32
 
+internal class BlockActions(val close: () -> Unit, val extraTime: (Duration) -> Unit, val takeBreak: () -> Unit)
+
 /** The block screen. Plain views: it is also drawn in a service window, where Compose needs extra plumbing. */
-internal fun blockView(context: Context, app: BlockedApp, onClose: () -> Unit, onExtraTime: (Duration) -> Unit): View {
+internal fun blockView(context: Context, app: BlockedApp, actions: BlockActions): View {
     val padding = (PADDING_DP * context.resources.displayMetrics.density).toInt()
     val (title, body) = blockText(context, app)
 
@@ -44,12 +46,13 @@ internal fun blockView(context: Context, app: BlockedApp, onClose: () -> Unit, o
         isClickable = true
         addView(text(title, TITLE_SP))
         addView(text(body, BODY_SP))
-        addView(button(context.getString(R.string.action_close), onClose))
+        addView(button(context.getString(R.string.action_close), actions.close))
+        if (app.canTakeBreak) addView(button(context.getString(R.string.action_break), actions.takeBreak))
         if (app.canAddTime) {
             addView(text(context.getString(R.string.extra_time_label), BODY_SP))
             EXTRA_TIME_OPTIONS.forEach { amount ->
                 val label = context.getString(R.string.action_extra_time, amount.toMinutes().toInt())
-                addView(button(label) { onExtraTime(amount) })
+                addView(button(label) { actions.extraTime(amount) })
             }
         }
     }
@@ -75,5 +78,12 @@ private fun blockText(context: Context, app: BlockedApp): Pair<String, String> {
 
         BlockReason.GATE_CAP_REACHED ->
             context.getString(R.string.block_cap_title) to context.getString(R.string.block_cap_body, name, until)
+
+        BlockReason.FOCUS ->
+            context.getString(R.string.block_focus_title) to context.getString(R.string.block_focus_body, name)
+
+        BlockReason.BEDTIME ->
+            context.getString(R.string.block_bedtime_title) to
+                context.getString(R.string.block_bedtime_body, name, until)
     }
 }

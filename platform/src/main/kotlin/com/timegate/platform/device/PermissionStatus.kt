@@ -26,6 +26,12 @@ object PermissionStatus {
         if (power.isIgnoringBatteryOptimizations(context.packageName)) add(SetupStep.BATTERY)
     }
 
+    fun notificationAccess(context: Context): Boolean {
+        val listeners = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
+        val ours = ComponentName(context, NotificationCounter::class.java).flattenToString()
+        return listeners.orEmpty().split(':').any { it.equals(ours, ignoreCase = true) }
+    }
+
     fun usageAccess(context: Context): Boolean {
         val ops = context.getSystemService(AppOpsManager::class.java)
 
