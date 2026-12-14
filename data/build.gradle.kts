@@ -32,5 +32,6 @@ kotlin {
 dependencies {
     implementation(project(":engine"))
     api(libs.androidx.room.runtime) // the app builds the database
+    api(libs.androidx.datastore.preferences) // and the preferences file
     ksp(libs.androidx.room.compiler)
 }

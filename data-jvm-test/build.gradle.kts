@@ -20,6 +20,7 @@ ksp {
 dependencies {
     implementation(project(":engine"))
     implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.datastore.preferences)
     ksp(libs.androidx.room.compiler)
     testImplementation(kotlin("test-junit5"))
     testImplementation(libs.junit.jupiter)
