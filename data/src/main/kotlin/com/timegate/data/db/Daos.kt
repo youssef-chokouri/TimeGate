@@ -1,5 +1,6 @@
 package com.timegate.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
@@ -8,6 +9,8 @@ import androidx.room.Relation
 import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+
+data class PackageCount(@ColumnInfo(name = "package_name") val packageName: String, val total: Int)
 
 data class RuleWithGates(
     @Embedded val rule: AppRuleEntity,
@@ -50,10 +53,25 @@ interface RuleDao {
         // Upsert returns -1 when it updated an existing row.
         val inserted = upsertRule(rule)
         val ruleId = if (inserted == -1L) rule.id else inserted
-        deleteGates(ruleId)
-        insertGates(gates.map { it.copy(id = 0, ruleId = ruleId) })
+        replaceGates(ruleId, gates)
         return ruleId
     }
+
+    /** For a rule that already exists. */
+    @Transaction
+    suspend fun replaceRule(rule: AppRuleEntity, gates: List<GateEntity>) {
+        upsertRule(rule)
+        replaceGates(rule.id, gates)
+    }
+
+    @Transaction
+    suspend fun replaceGates(ruleId: Long, gates: List<GateEntity>) {
+        deleteGates(ruleId)
+        insertGates(gates.map { it.copy(id = 0, ruleId = ruleId) })
+    }
+
+    @Query("SELECT label FROM monitored_app WHERE package_name = :packageName")
+    suspend fun label(packageName: String): String?
 }
 
 @Dao
@@ -131,6 +149,15 @@ interface EventDao {
     )
     suspend fun countNotifications(packageName: String, from: Long, to: Long): Int
 
+    @Query(
+        "SELECT package_name, COUNT(*) AS total FROM notification_event " +
+            "WHERE posted_at >= :from AND posted_at < :to GROUP BY package_name"
+    )
+    suspend fun notificationCounts(from: Long, to: Long): List<PackageCount>
+
+    @Query("SELECT COUNT(*) FROM enforcement_log WHERE action = 'BLOCK' AND at >= :from AND at < :to")
+    suspend fun countBlocks(from: Long, to: Long): Int
+
     @Query("SELECT MAX(at) FROM enforcement_log WHERE package_name = :packageName AND action = 'EXTEND'")
     suspend fun lastExtraTimeAt(packageName: String): Long?
 
@@ -169,4 +196,10 @@ interface FocusDao {
 
     @Query("SELECT * FROM focus_app")
     fun focusApps(): Flow<List<FocusAppEntity>>
+
+    @Transaction
+    suspend fun replaceFocusApps(scheduleId: Long, apps: List<FocusAppEntity>) {
+        deleteFocusApps(scheduleId)
+        upsertFocusApps(apps)
+    }
 }

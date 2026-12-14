@@ -4,17 +4,13 @@ import com.timegate.data.db.DailyUsageEntity
 import com.timegate.data.db.DeviceEventEntity
 import com.timegate.data.db.EnforcementLogEntity
 import com.timegate.data.db.IngestCursorEntity
-import com.timegate.data.db.RuleWithGates
 import com.timegate.data.db.TimeGateDatabase
 import com.timegate.data.db.UsageSessionEntity
 import com.timegate.engine.enforce.EnforcementAction
 import com.timegate.engine.enforce.EnforcementStore
 import com.timegate.engine.ingest.UsageStore
 import com.timegate.engine.model.AppRule
-import com.timegate.engine.model.Gate
-import com.timegate.engine.model.GateType
 import com.timegate.engine.model.UsageSession
-import com.timegate.engine.model.daysFromMask
 import com.timegate.engine.quota.DailyTotals
 import com.timegate.engine.time.quotaDay
 import java.time.Duration
@@ -106,12 +102,3 @@ class RoomUsageStore(private val database: TimeGateDatabase, private val zone: (
         )
     }
 }
-
-private fun RuleWithGates.toModel() = AppRule(
-    packageName = rule.packageName,
-    dailyLimit = rule.dailyLimitMs?.let(Duration::ofMillis),
-    openGateCap = rule.openGateCapMs?.let(Duration::ofMillis),
-    warnBefore = Duration.ofMillis(rule.warnBeforeMs),
-    extraTimeEnabled = rule.extraTimeEnabled,
-    gates = gates.map { Gate(it.id, GateType.valueOf(it.type), it.startMin, it.endMin, daysFromMask(it.daysMask)) }
-)
