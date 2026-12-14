@@ -25,7 +25,8 @@ data class AppRule(
     val dailyLimit: Duration? = null,
     val openGateCap: Duration? = null,
     val warnBefore: Duration = DEFAULT_WARN_BEFORE,
-    val gates: List<Gate> = emptyList()
+    val gates: List<Gate> = emptyList(),
+    val extraTimeEnabled: Boolean = true
 )
 
 /** One visible-on-screen stretch of an app. `end == null` means still running. */
