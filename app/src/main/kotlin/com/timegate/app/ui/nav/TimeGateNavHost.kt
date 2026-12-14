@@ -1,34 +1,59 @@
 package com.timegate.app.ui.nav
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.timegate.app.R
+import com.timegate.app.feature.appdetail.AppDetailScreen
+import com.timegate.app.feature.apps.AppsScreen
+import com.timegate.app.feature.bedtime.BedtimeScreen
+import com.timegate.app.feature.common.PACKAGE_ARG
+import com.timegate.app.feature.dashboard.DashboardScreen
+import com.timegate.app.feature.focus.FocusScreen
+import com.timegate.app.feature.gateeditor.GateEditorScreen
+import com.timegate.app.feature.lock.Locked
 import com.timegate.app.feature.onboarding.AutostartScreen
 import com.timegate.app.feature.onboarding.GatesIntroScreen
 import com.timegate.app.feature.onboarding.SetupScreen
 import com.timegate.app.feature.onboarding.SetupViewModel
 import com.timegate.app.feature.onboarding.WelcomeScreen
+import com.timegate.app.feature.settings.SettingsScreen
 
 private const val WELCOME = "welcome"
 private const val GATES_INTRO = "gates_intro"
 private const val SETUP = "setup"
 private const val AUTOSTART = "autostart"
 private const val DASHBOARD = "dashboard"
+private const val APPS = "apps"
+private const val FOCUS = "focus"
+private const val SETTINGS = "settings"
+private const val BEDTIME = "bedtime"
+private const val DETAIL = "detail"
+private const val EDIT = "edit"
+
+/** The bottom bar tabs: route to label. */
+private val TABS = listOf(
+    DASHBOARD to R.string.nav_dashboard,
+    APPS to R.string.nav_apps,
+    FOCUS to R.string.nav_focus,
+    SETTINGS to R.string.nav_settings
+)
 
 @Composable
 fun TimeGateNavHost(start: StartViewModel = hiltViewModel()) {
@@ -37,16 +62,61 @@ fun TimeGateNavHost(start: StartViewModel = hiltViewModel()) {
         // Nothing is drawn until the setting is read, so the wrong first screen never flashes.
         val done = onboardingDone ?: return@Surface
         val navController = rememberNavController()
-        NavHost(navController, startDestination = if (done) DASHBOARD else WELCOME) {
-            composable(WELCOME) { WelcomeScreen { navController.navigate(GATES_INTRO) } }
-            composable(GATES_INTRO) { GatesIntroScreen { navController.navigate(SETUP) } }
-            composable(SETUP) { Setup(navController) }
-            composable(AUTOSTART) {
-                AutostartScreen(hiltViewModel<SetupViewModel>().oem) { navController.popBackStack() }
+        val route = navController.currentBackStackEntryAsState().value?.destination?.route
+        Scaffold(bottomBar = { if (TABS.any { it.first == route }) Tabs(navController, route) }) { padding ->
+            NavHost(
+                navController,
+                startDestination = if (done) DASHBOARD else WELCOME,
+                modifier = Modifier.padding(padding)
+            ) {
+                onboarding(navController)
+                main(navController)
             }
-            composable(DASHBOARD) { DashboardPlaceholder { navController.navigate(SETUP) } }
         }
     }
+}
+
+@Composable
+private fun Tabs(navController: NavHostController, current: String?) {
+    NavigationBar {
+        TABS.forEach { (route, label) ->
+            NavigationBarItem(
+                selected = route == current,
+                onClick = {
+                    navController.navigate(route) {
+                        popUpTo(DASHBOARD)
+                        launchSingleTop = true
+                    }
+                },
+                icon = {},
+                label = { Text(stringResource(label)) }
+            )
+        }
+    }
+}
+
+private fun NavGraphBuilder.onboarding(navController: NavHostController) {
+    composable(WELCOME) { WelcomeScreen { navController.navigate(GATES_INTRO) } }
+    composable(GATES_INTRO) { GatesIntroScreen { navController.navigate(SETUP) } }
+    composable(SETUP) { Setup(navController) }
+    composable(AUTOSTART) {
+        AutostartScreen(hiltViewModel<SetupViewModel>().oem) { navController.popBackStack() }
+    }
+}
+
+private fun NavGraphBuilder.main(navController: NavHostController) {
+    val openApp: (String) -> Unit = { navController.navigate("$DETAIL/$it") }
+    composable(DASHBOARD) { DashboardScreen(hiltViewModel(), openApp) }
+    composable(APPS) { AppsScreen(hiltViewModel(), openApp) }
+    composable("$DETAIL/{$PACKAGE_ARG}") {
+        AppDetailScreen(hiltViewModel()) { navController.navigate("$EDIT/$it") }
+    }
+    composable("$EDIT/{$PACKAGE_ARG}") {
+        Locked { GateEditorScreen(hiltViewModel()) { navController.popBackStack() } }
+    }
+    composable(FOCUS) { Locked { FocusScreen(hiltViewModel()) { navController.navigate(BEDTIME) } } }
+    composable(BEDTIME) { Locked { BedtimeScreen(hiltViewModel()) } }
+    composable(SETTINGS) { Locked { SettingsScreen({ navController.navigate(SETUP) }) } }
 }
 
 @Composable
@@ -57,24 +127,11 @@ private fun Setup(navController: NavHostController) {
         onAutostart = { navController.navigate(AUTOSTART) },
         onDone = {
             viewModel.finish {
-                // Opened from the dashboard: go back. First start: the intro screens are dropped.
-                if (!navController.popBackStack(DASHBOARD, inclusive = false)) {
+                // Opened from settings: go back. First start: the intro screens are dropped.
+                if (!navController.popBackStack(SETTINGS, inclusive = false)) {
                     navController.navigate(DASHBOARD) { popUpTo(WELCOME) { inclusive = true } }
                 }
             }
         }
     )
-}
-
-/** Replaced by the real dashboard in Phase 5. */
-@Composable
-private fun DashboardPlaceholder(onSetupHealth: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(stringResource(R.string.app_name))
-        Button(onClick = onSetupHealth) { Text(stringResource(R.string.action_setup_health)) }
-    }
 }

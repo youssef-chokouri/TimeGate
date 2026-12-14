@@ -2,7 +2,12 @@ package com.timegate.app.di
 
 import android.content.Context
 import androidx.room.Room
+import com.timegate.data.EnforcementData
+import com.timegate.data.FocusRepository
 import com.timegate.data.RoomUsageStore
+import com.timegate.data.RuleRepository
+import com.timegate.data.SettingsStore
+import com.timegate.data.StatsRepository
 import com.timegate.data.db.TimeGateDatabase
 import com.timegate.engine.enforce.EnforcementStore
 import com.timegate.engine.enforce.Enforcer
@@ -30,7 +35,25 @@ object TrackingModule {
     fun store(database: TimeGateDatabase): RoomUsageStore = RoomUsageStore(database) { ZoneId.systemDefault() }
 
     @Provides
-    fun enforcementStore(store: RoomUsageStore): EnforcementStore = store
+    @Singleton
+    fun rules(database: TimeGateDatabase): RuleRepository = RuleRepository(database)
+
+    @Provides
+    @Singleton
+    fun focus(database: TimeGateDatabase): FocusRepository = FocusRepository(database)
+
+    @Provides
+    @Singleton
+    fun stats(database: TimeGateDatabase): StatsRepository = StatsRepository(database)
+
+    @Provides
+    @Singleton
+    fun enforcementStore(
+        store: RoomUsageStore,
+        focus: FocusRepository,
+        settings: SettingsStore,
+        clock: Clock
+    ): EnforcementStore = EnforcementData(store, focus, settings, clock)
 
     /** A singleton, so that two runs never overlap. */
     @Provides
@@ -41,6 +64,11 @@ object TrackingModule {
     /** A singleton: it remembers which warnings it already gave. */
     @Provides
     @Singleton
-    fun enforcer(store: RoomUsageStore, ingest: IngestUsage, clock: Clock): Enforcer =
-        Enforcer(store, { ingest() }, clock) { ZoneId.systemDefault() }
+    fun enforcer(store: EnforcementStore, rules: RuleRepository, ingest: IngestUsage, clock: Clock): Enforcer {
+        val refresh: suspend () -> Unit = {
+            rules.applyDue(clock.instant())
+            ingest()
+        }
+        return Enforcer(store, refresh, clock) { ZoneId.systemDefault() }
+    }
 }

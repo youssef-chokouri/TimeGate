@@ -1,0 +1,84 @@
+package com.timegate.app.feature.common
+
+import com.timegate.data.RuleRepository
+import com.timegate.data.Stats
+import com.timegate.data.StatsRepository
+import com.timegate.data.StoredRule
+import com.timegate.engine.decision.Decision
+import com.timegate.engine.decision.evaluate
+import com.timegate.engine.ingest.IngestUsage
+import com.timegate.engine.quota.DailyTotals
+import com.timegate.engine.quota.dailyTotals
+import com.timegate.engine.stats.hourlyUsage
+import com.timegate.engine.time.quotaDay
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+
+const val WEEK = 7
+
+data class Day(val date: LocalDate, val totals: List<DailyTotals>) {
+    val total: Duration get() = totals.fold(Duration.ZERO) { sum, app -> sum + app.usage.total }
+
+    fun app(packageName: String): DailyTotals? = totals.firstOrNull { it.packageName == packageName }
+}
+
+/** Everything the dashboard, apps and detail screens show. */
+data class Overview(
+    val now: Instant,
+    val zone: ZoneId,
+    /** The last [WEEK] days, oldest first; the last one is today. */
+    val days: List<Day>,
+    val today: Stats,
+    val week: Stats,
+    val rules: Map<String, StoredRule>,
+    val labels: Map<String, String>
+) {
+    fun label(packageName: String): String = rules[packageName]?.label ?: labels[packageName] ?: packageName
+
+    /** One app's use per hour today, or everything when [packageName] is null. */
+    fun hourly(packageName: String? = null): List<Duration> {
+        val sessions = today.sessions.filter { packageName == null || it.packageName == packageName }
+        return hourlyUsage(days.last().date, sessions, zone, now)
+    }
+
+    /** What the rule says right now; null for apps without a rule. */
+    fun decision(packageName: String): Decision? =
+        rules[packageName]?.let { evaluate(it.rule, week.sessions, now, zone) }
+}
+
+class UsageLoader @Inject constructor(
+    private val ingest: IngestUsage,
+    private val stats: StatsRepository,
+    private val rules: RuleRepository,
+    private val catalog: AppCatalog,
+    private val clock: Clock
+) {
+    suspend fun load(): Overview = withContext(Dispatchers.Default) {
+        rules.applyDue(clock.instant())
+        ingest()
+        val now = clock.instant()
+        val zone = ZoneId.systemDefault()
+        val today = now.atZone(zone).toLocalDate()
+        val dates = (WEEK - 1 downTo 0).map { today.minusDays(it.toLong()) }
+        val todayRange = quotaDay(today, zone)
+        val week = stats.stats(quotaDay(dates.first(), zone).start, todayRange.end)
+        val stored = rules.rules().first().associateBy { it.rule.packageName }
+        val active = stored.values.map { it.rule }
+        Overview(
+            now = now,
+            zone = zone,
+            days = dates.map { Day(it, dailyTotals(it, week.sessions, active, zone, now)) },
+            today = stats.stats(todayRange.start, todayRange.end),
+            week = week,
+            rules = stored,
+            labels = catalog.apps()
+        )
+    }
+}
