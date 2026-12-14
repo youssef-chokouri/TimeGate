@@ -1,0 +1,78 @@
+package com.timegate.platform.enforce
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import com.timegate.engine.decision.BlockReason
+import com.timegate.engine.decision.Decision
+import com.timegate.engine.enforce.BlockedApp
+import com.timegate.platform.TimeGateHost
+import java.time.Instant
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+private const val PACKAGE = "package"
+private const val REASON = "reason"
+private const val UNTIL = "until"
+private const val NEXT_OPEN = "next_open"
+private const val CAN_ADD_TIME = "can_add_time"
+private const val NONE = -1L
+
+/** Block screen for fallback mode, when there is no accessibility service to draw an overlay. */
+class BlockActivity : Activity() {
+    private val scope = MainScope()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        render(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        render(intent)
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun render(intent: Intent) {
+        val app = intent.blockedApp() ?: return finish()
+        setContentView(
+            blockView(this, app, ::goHome) { amount ->
+                scope.launch {
+                    (applicationContext as TimeGateHost).enforcer.addExtraTime(app.packageName, amount)
+                    finish()
+                }
+            }
+        )
+    }
+
+    private fun goHome() {
+        startActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        finish()
+    }
+
+    private fun Intent.blockedApp(): BlockedApp? {
+        val packageName = getStringExtra(PACKAGE) ?: return null
+        val reason = BlockReason.valueOf(getStringExtra(REASON) ?: return null)
+        val nextOpen = getLongExtra(NEXT_OPEN, NONE).takeIf { it != NONE }?.let(Instant::ofEpochMilli)
+        val block = Decision.Block(reason, Instant.ofEpochMilli(getLongExtra(UNTIL, 0)), nextOpen)
+        return BlockedApp(packageName, block, getBooleanExtra(CAN_ADD_TIME, false))
+    }
+
+    internal companion object {
+        fun intent(context: Context, app: BlockedApp): Intent = Intent(context, BlockActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .putExtra(PACKAGE, app.packageName)
+            .putExtra(REASON, app.block.reason.name)
+            .putExtra(UNTIL, app.block.until.toEpochMilli())
+            .putExtra(NEXT_OPEN, app.block.nextOpen?.toEpochMilli() ?: NONE)
+            .putExtra(CAN_ADD_TIME, app.canAddTime)
+    }
+}

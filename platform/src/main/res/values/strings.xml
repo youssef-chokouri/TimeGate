@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_label">TimeGate</string>
+    <string name="accessibility_description">TimeGate detects which app is on screen and closes it when your own limit is reached or its gate is closed. It does not read what you type or see.</string>
+
+    <string name="block_quota_title">Daily limit reached</string>
+    <string name="block_quota_opens">You\'ve used your time for %1$s. Gate opens at %2$s.</string>
+    <string name="block_quota_unlocks">You\'ve used your time for %1$s. It unlocks %2$s.</string>
+    <string name="block_closed_title">Gate closed — opens at %1$s</string>
+    <string name="block_closed_body">%1$s is closed until %2$s.</string>
+    <string name="block_cap_title">Gate time used up</string>
+    <string name="block_cap_body">You\'ve used all the gate time for %1$s. Blocked until %2$s.</string>
+    <string name="time_tomorrow">tomorrow at %1$s</string>
+    <string name="action_close">Close</string>
+    <string name="action_extra_time">+%1$d min</string>
+    <string name="extra_time_label">Extra time, once today:</string>
+
+    <string name="channel_warnings">Limit and gate warnings</string>
+    <string name="channel_gates">Gate openings</string>
+    <string name="channel_monitor">Monitoring</string>
+    <string name="warning_limit">%1$s: %2$d min left</string>
+    <string name="warning_gate">%1$s: gate closes in %2$d min</string>
+    <string name="gate_open_title">%1$s: gate open</string>
+    <string name="gate_open_body">Open until %1$s.</string>
+    <string name="monitor_title">TimeGate is watching your limits</string>
+    <string name="monitor_body">Turn on the accessibility service to block apps faster.</string>
+</resources>

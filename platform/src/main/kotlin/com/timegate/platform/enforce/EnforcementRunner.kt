@@ -1,0 +1,88 @@
+package com.timegate.platform.enforce
+
+import android.content.Context
+import android.content.Intent
+import com.timegate.engine.enforce.BlockedApp
+import com.timegate.engine.enforce.Warning
+import com.timegate.platform.R
+import com.timegate.platform.TimeGateHost
+import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+private const val MIN_WAIT_MS = 500L
+private const val SECONDS_PER_MINUTE = 60
+
+// Fires for the notification shade, volume panel and the like: not a change of app.
+private const val SYSTEM_UI = "com.android.systemui"
+
+/**
+ * Runs checks and keeps one timer for the next moment something can change.
+ * [scope] must run on a single thread (the main dispatcher).
+ */
+internal class EnforcementRunner(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val show: (BlockedApp) -> Unit,
+    private val clear: () -> Unit
+) {
+    private val host = context.applicationContext as TimeGateHost
+    private val homePackages: Set<String> by lazy {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+
+        @Suppress("DEPRECATION") // the replacement needs Android 13
+        val launchers = context.packageManager.queryIntentActivities(home, 0)
+        launchers.map { it.activityInfo.packageName }.toSet()
+    }
+    private var timer: Job? = null
+    private val checks = Mutex()
+
+    var nextCheckAt: Instant? = null
+        private set
+
+    fun onForeground(foreground: String?) {
+        // A running check is never cancelled: it may already have recorded a warning it has not shown.
+        scope.launch { checks.withLock { runCheck(foreground) } }
+    }
+
+    fun addExtraTime(packageName: String, amount: Duration) {
+        scope.launch {
+            host.enforcer.addExtraTime(packageName, amount)
+            clear()
+        }
+    }
+
+    private suspend fun runCheck(foreground: String?) {
+        val result = host.enforcer.check(foreground, homePackages)
+        result.warnings.forEach(::warn)
+        // On the home screen the block screen stays until the user closes it.
+        val blocked = result.blocked.firstOrNull()
+        if (blocked != null) {
+            show(blocked)
+        } else if (foreground != null && foreground != SYSTEM_UI && foreground !in homePackages) {
+            // Another app came up (an incoming call, say): never keep it covered.
+            clear()
+        }
+        timer?.cancel()
+        nextCheckAt = result.nextCheckAt
+        val at = result.nextCheckAt ?: return
+        timer = scope.launch {
+            delay(maxOf(MIN_WAIT_MS, Duration.between(Instant.now(), at).toMillis()))
+            onForeground(foreground)
+        }
+    }
+
+    private fun warn(warning: Warning) {
+        val seconds = Duration.between(Instant.now(), warning.deadline).seconds
+        val minutes = ((seconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).toInt().coerceAtLeast(1)
+        val text = if (warning.inOpenGate) R.string.warning_gate else R.string.warning_limit
+        val title = context.getString(text, context.appLabel(warning.packageName), minutes)
+        val notification = context.notification(Channel.WARNINGS, R.string.channel_warnings, title)
+        context.post(warning.packageName.hashCode(), notification)
+    }
+}

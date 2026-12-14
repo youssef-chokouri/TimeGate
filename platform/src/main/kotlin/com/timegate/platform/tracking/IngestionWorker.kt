@@ -8,17 +8,12 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.timegate.engine.ingest.IngestUsage
+import com.timegate.platform.TimeGateHost
 import java.util.concurrent.TimeUnit
-
-/** Implemented by the Application, so this module needs no dependency injection library. */
-interface IngestionHost {
-    val ingestUsage: IngestUsage
-}
 
 class IngestionWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        (applicationContext as IngestionHost).ingestUsage()
+        (applicationContext as TimeGateHost).ingestUsage()
         return Result.success()
     }
 
@@ -33,7 +28,7 @@ class IngestionWorker(context: Context, params: WorkerParameters) : CoroutineWor
             work.enqueueUniquePeriodicWork(
                 PERIODIC,
                 ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<IngestionWorker>(PERIOD_MINUTES, TimeUnit.MINUTES).build(),
+                PeriodicWorkRequestBuilder<IngestionWorker>(PERIOD_MINUTES, TimeUnit.MINUTES).build()
             )
             work.enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<IngestionWorker>().build())
         }
