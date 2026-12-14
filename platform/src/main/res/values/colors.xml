@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Night Violet: the block and pause screens are always dark, they cover other apps. -->
+<resources>
+    <color name="tg_bg">#0E1117</color>
+    <color name="tg_card">#1A1F29</color>
+    <color name="tg_card2">#222837</color>
+    <color name="tg_text">#F1F3F7</color>
+    <color name="tg_muted">#8B93A3</color>
+    <color name="tg_primary">#8B7CF6</color>
+    <color name="tg_primary_light">#B9AEFF</color>
+    <color name="tg_on_primary">#120F2B</color>
+    <color name="tg_closed">#FF7A7A</color>
+</resources>

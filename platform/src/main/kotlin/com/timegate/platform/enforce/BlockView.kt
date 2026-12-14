@@ -10,22 +10,38 @@ import java.time.Duration
 
 internal class BlockActions(val close: () -> Unit, val extraTime: (Duration) -> Unit, val takeBreak: () -> Unit)
 
-/** The block screen. */
+/** The block screen: red lock, the reason, when it opens, a kind line; extra time and break only when allowed. */
 internal fun blockView(context: Context, app: BlockedApp, actions: BlockActions): View {
     val (title, body) = blockText(context, app)
-    return screenLayout(context).apply {
-        text(title, TITLE_SP)
-        text(body, BODY_SP)
-        button(context.getString(R.string.action_close), actions.close)
-        if (app.canTakeBreak) button(context.getString(R.string.action_break), actions.takeBreak)
+    return screenLayout(context, R.drawable.bg_block).apply {
+        spacer()
+        icon(R.drawable.ic_lock_screen, R.drawable.ring_closed)
+        text(title, TITLE_SP, bold = true).also { it.setPadding(0, context.dp(GAP_TOP_DP), 0, 0) }
+        text(body, BODY_SP, R.color.tg_muted)
+        card(context.getString(kindLine(app.block.reason)))
+        spacer()
         if (app.canAddTime) {
-            text(context.getString(R.string.extra_time_label), BODY_SP)
-            EXTRA_TIME_OPTIONS.forEach { amount ->
-                val label = context.getString(R.string.action_extra_time, amount.toMinutes().toInt())
-                button(label) { actions.extraTime(amount) }
+            text(context.getString(R.string.extra_time_label), SMALL_SP, R.color.tg_muted)
+            val labels = EXTRA_TIME_OPTIONS.map {
+                context.getString(R.string.action_extra_time, it.toMinutes().toInt())
             }
+            buttonRow(labels) { actions.extraTime(EXTRA_TIME_OPTIONS[it]) }
         }
+        if (app.canTakeBreak) button(context.getString(R.string.action_break), primary = false, actions.takeBreak)
+        button(context.getString(R.string.action_close), primary = true, actions.close)
     }
+}
+
+private const val GAP_TOP_DP = 16
+
+/** One fixed, friendly line per reason. */
+internal fun kindLine(reason: BlockReason): Int = when (reason) {
+    BlockReason.QUOTA_REACHED -> R.string.kind_quota
+    BlockReason.CLOSED_GATE -> R.string.kind_closed
+    BlockReason.GATE_CAP_REACHED -> R.string.kind_cap
+    BlockReason.GROUP_LIMIT_REACHED -> R.string.kind_group
+    BlockReason.FOCUS -> R.string.kind_focus
+    BlockReason.BEDTIME -> R.string.kind_bedtime
 }
 
 private fun blockText(context: Context, app: BlockedApp): Pair<String, String> {
