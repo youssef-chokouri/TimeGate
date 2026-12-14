@@ -8,10 +8,11 @@ Phases follow the implementation prompt; scope and estimates in `docs/PLAN.md` Â
 - [x] Hilt, Material 3 theme, navigation graph with one placeholder
 - [x] ktlint + detekt, warnings as errors
 - [x] Build, test, lint green on work PC (`:engine`)
-- [ ] Android modules compile and run on the home PC
+- [x] Android modules compile on the home PC (2026-12-14). Not yet run on a device or emulator.
 
 ## Open items / TODOs
-- none
+- Move `PinField` and `BackupSection` from `PasswordVisualTransformation` (deprecated, suppressed) to `SecureTextField`.
+- Run the app on the emulator (`kl_test`) and test permissions, gates and the block screen.
 
 ## Phase 1 â€” Domain core
 - [x] Models, interval math, gate expansion
@@ -98,8 +99,8 @@ Widget, notifications, report screen and backup buttons are linted but not yet c
 - [x] R8 rules for release builds
 - [x] Play policy texts in docs/play-policy.md
 
-All phases are written. The Android code has never been compiled: build at home next
-(`./gradlew assembleDebug`, then `lintDebug`, then a release build to check the R8 setup).
+All phases are written. Home build done 2026-12-14: `assembleDebug test ktlintCheck detekt lintDebug assembleRelease`
+all pass with zero warnings. Next: run it on the emulator.
 
 Known gaps:
 - Picture-in-picture windows are not counted or blocked.
@@ -109,4 +110,4 @@ Known gaps:
 - [x] Group limit, pause screen rule and streak in the engine and data layer, with tests
 - [x] App icons, group and pause screen, pause overlay, streak on dashboard and widget
 
-The Android part is linted but not yet compiled (no SDK).
+The Android part compiles and passes the gate at home. Still not run on a device.
