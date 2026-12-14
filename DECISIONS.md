@@ -54,3 +54,9 @@
 | 2026-12-14 | Process death: warnings and block log are remembered in memory. | Not persisted. After a restart one warning or one blocked count can repeat. | Harmless. All rules, usage and settings are on disk; the alarm is set again when the process starts. |
 | 2026-12-14 | Picture-in-picture (A6)? | Still not detected or blocked. | It needs window content access, which PLAN §9 and the disclosure rule out. |
 | 2026-12-14 | Signing of release builds? | Debug key, so a shrunk build can be installed by hand. | A store release needs its own key. |
+| 2026-12-14 | Extra features after Phase 7 (user picked from a list). | App icons, a pause screen, one group limit and a streak. Website blocking stays out. | Website blocking needs reading screen content. |
+| 2026-12-14 | Group limit: how many groups? | One group. Each member keeps its own rule too; whichever runs out first blocks. Open Gate time of a member stays free. No extra time against the group. | Covers the example (social apps, 1 h) without new database tables. More groups later if wanted. |
+| 2026-12-14 | Group and pause in strict mode? | Changes that loosen are refused while strict mode is on (no delayed change). | Simplest safe choice; delayed changes exist only for app rules. |
+| 2026-12-14 | Pause screen: when is it shown again? | After the app was off screen for more than 1 minute, or after TimeGate's process restarts. 10 seconds, not configurable. | A quick switch to copy a message should not cost 10 seconds. |
+| 2026-12-14 | What breaks the streak? | An app or the group reaching its limit on a day. Judged with today's rules, over at most 90 days; today is not counted. | Old rules are not stored. |
+| 2026-12-14 | Two group apps in split screen? | Both count. The next check is planned as if one ran, so the block can come late. | Rare. |

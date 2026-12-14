@@ -104,3 +104,9 @@ All phases are written. The Android code has never been compiled: build at home 
 Known gaps:
 - Picture-in-picture windows are not counted or blocked.
 - A wrong clock set before a reboot is trusted after it.
+
+## Phase 8 — Extra features
+- [x] Group limit, pause screen rule and streak in the engine and data layer, with tests
+- [x] App icons, group and pause screen, pause overlay, streak on dashboard and widget
+
+The Android part is linted but not yet compiled (no SDK).

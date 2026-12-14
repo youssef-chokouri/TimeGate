@@ -57,6 +57,8 @@ Packages `com.timegate.<module>.<area>`; app features under `com.timegate.app.fe
 - Extra time: 1/5/10 min, once per app per day, not in strict mode.
 - Strict mode: loosened rules apply next day 07:00.
 - Only visible apps count (split screen yes, background audio no).
+- Group limit: one shared daily limit on top of each member's own rule; no extra time against it.
+- Strict mode refuses any change that loosens the group or the pause list.
 
 ## Tooling per machine
 Plugins caveman, ponytail, superpowers come from `.claude/settings.json` (`ui-ux-pro-max` disabled).
