@@ -1,88 +1,78 @@
 package com.timegate.app.feature.settings
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.timegate.app.R
-import com.timegate.app.feature.common.SwitchRow
+import com.timegate.app.feature.common.ui.GroupCard
+import com.timegate.app.feature.common.ui.IconBadge
+import com.timegate.app.feature.common.ui.ListRow
+import com.timegate.app.feature.common.ui.RowDivider
+import com.timegate.app.feature.common.ui.SegmentedChoice
+import com.timegate.app.feature.common.ui.SwitchListRow
+import com.timegate.app.feature.common.ui.Tone
+import com.timegate.app.ui.theme.Tg
 import com.timegate.engine.report.RETENTION_CHOICES
-import com.timegate.engine.security.isValidPassphrase
 
-private const val FILE_NAME = "timegate-backup.bin"
-private const val ANY_TYPE = "application/octet-stream"
-
-/** Notifications about usage, and how long history is kept. */
+/** Usage notifications, the weekly report, how long history is kept, and the backup. */
 @Composable
-internal fun HistorySection(viewModel: SettingsViewModel, onReport: () -> Unit) {
+internal fun ReportsAndData(viewModel: SettingsViewModel, onReport: () -> Unit, onBackup: () -> Unit) {
     val settings by viewModel.state.collectAsStateWithLifecycle()
-    SwitchRow(stringResource(R.string.ongoing_notification), settings.ongoingNotification) { on ->
-        viewModel.change { it.copy(ongoingNotification = on) }
-    }
-    SwitchRow(stringResource(R.string.weekly_report), settings.weeklyReport) { on ->
-        viewModel.change { it.copy(weeklyReport = on) }
-    }
-    OutlinedButton(onClick = onReport) { Text(stringResource(R.string.report_title)) }
-    Text(stringResource(R.string.keep_history))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        RETENTION_CHOICES.forEach { days ->
-            OutlinedButton(
-                onClick = { viewModel.change { it.copy(retentionDays = days) } },
-                enabled = settings.retentionDays != days
-            ) { Text(pluralStringResource(R.plurals.days, days, days)) }
+    val chevron = @Composable { Icon(painterResource(R.drawable.ic_chevron), null, tint = Tg.colors.muted) }
+    GroupCard {
+        SwitchListRow(
+            title = stringResource(R.string.ongoing_notification),
+            checked = settings.ongoingNotification,
+            leading = { IconBadge(R.drawable.ic_bell, Tone.NEUTRAL) }
+        ) { on -> viewModel.change { it.copy(ongoingNotification = on) } }
+        RowDivider()
+        SwitchListRow(
+            title = stringResource(R.string.weekly_report),
+            checked = settings.weeklyReport,
+            leading = { IconBadge(R.drawable.ic_alarm, Tone.NEUTRAL) }
+        ) { on -> viewModel.change { it.copy(weeklyReport = on) } }
+        RowDivider()
+        ListRow(
+            title = stringResource(R.string.report_title),
+            leading = { IconBadge(R.drawable.ic_chart, Tone.OPEN) },
+            trailing = chevron,
+            onClick = onReport
+        )
+        RowDivider()
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(R.drawable.ic_history, Tone.NEUTRAL)
+                Text(stringResource(R.string.keep_history), style = MaterialTheme.typography.bodyLarge)
+            }
+            SegmentedChoice(
+                RETENTION_CHOICES.map { pluralStringResource(R.plurals.days, it, it) },
+                RETENTION_CHOICES.indexOf(settings.retentionDays)
+            ) { index -> viewModel.change { it.copy(retentionDays = RETENTION_CHOICES[index]) } }
         }
-    }
-}
-
-/** Encrypted backup to a file the user picks. Restoring is off in strict mode: it could loosen rules. */
-// shortcut: deprecated PasswordVisualTransformation, move to SecureTextField when the state-based API is stable.
-@Suppress("DEPRECATION")
-@Composable
-internal fun BackupSection(viewModel: SettingsViewModel, strict: Boolean) {
-    var passphrase by remember { mutableStateOf("") }
-    val result by viewModel.result.collectAsStateWithLifecycle()
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ANY_TYPE)) { uri ->
-        if (uri != null) viewModel.export(uri, passphrase)
-    }
-    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.restore(uri, passphrase)
-    }
-    Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.backup_body))
-    OutlinedTextField(
-        value = passphrase,
-        onValueChange = { passphrase = it },
-        label = { Text(stringResource(R.string.passphrase_label)) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation()
-    )
-    val ready = isValidPassphrase(passphrase)
-    OutlinedButton(onClick = { save.launch(FILE_NAME) }, enabled = ready) {
-        Text(stringResource(R.string.action_export))
-    }
-    OutlinedButton(onClick = { open.launch(arrayOf(ANY_TYPE)) }, enabled = ready && !strict) {
-        Text(stringResource(R.string.action_restore))
-    }
-    result?.let {
-        val message = when (it) {
-            BackupResult.SAVED -> R.string.backup_saved
-            BackupResult.RESTORED -> R.string.backup_restored
-            BackupResult.FAILED -> R.string.backup_failed
-        }
-        Text(stringResource(message))
+        RowDivider()
+        ListRow(
+            title = stringResource(R.string.backup_title),
+            subtitle = stringResource(R.string.backup_row_body),
+            leading = { IconBadge(R.drawable.ic_backup, Tone.WARN) },
+            trailing = chevron,
+            onClick = onBackup
+        )
     }
 }

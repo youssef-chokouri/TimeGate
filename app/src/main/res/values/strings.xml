@@ -11,7 +11,6 @@
     <string name="action_not_now">Not now</string>
     <string name="action_app_info">App info</string>
     <string name="action_open_settings">Open settings</string>
-    <string name="action_setup_health">Setup health</string>
 
     <string name="welcome_title">Welcome to TimeGate</string>
     <string name="welcome_body">Choose when each app is open and how long you can use it. Everything stays on your phone.</string>
@@ -166,7 +165,20 @@
     <string name="needs_setup">Needs one setup step</string>
     <string name="grayscale_help">Grayscale needs one command from a computer:\nadb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="strict_mode">Strict mode</string>
-    <string name="strict_body">Looser rules wait until 07:00 the next day. No extra time and no breaks. Set a PIN first.</string>
+    <string name="strict_body">Looser rules wait until 07:00 the next day. No extra time and no breaks.</string>
+    <string name="strict_needs_pin">Set a PIN first.</string>
+    <string name="protection">Protection</string>
+    <string name="reports_data">Reports and data</string>
+    <string name="pin_row">PIN</string>
+    <string name="pin_set_body">Set · asked before changes</string>
+    <string name="pin_not_set">Not set</string>
+    <string name="health_ok">TimeGate is protecting you</string>
+    <plurals name="health_ok_body">
+        <item quantity="one">%d permission OK · Setup health</item>
+        <item quantity="other">All %d permissions OK · Setup health</item>
+    </plurals>
+    <string name="health_bad">Setup needs attention</string>
+    <string name="health_bad_body">Done: %1$d of %2$d · Setup health</string>
     <string name="strict_off_at">Strict mode turns off %1$s at %2$s.</string>
     <string name="device_unlock">Allow phone screen lock instead of PIN</string>
     <string name="pin_title">Enter your PIN</string>
@@ -179,12 +191,13 @@
     <string name="report_more">%1$s more than the week before</string>
     <string name="ongoing_notification">Show today\'s time in a notification</string>
     <string name="weekly_report">Weekly report on Mondays</string>
-    <string name="keep_history">Keep history for:</string>
+    <string name="keep_history">Keep history</string>
     <plurals name="days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="backup_title">Backup</string>
+    <string name="backup_row_body">Locked with a password</string>
     <string name="backup_body">Rules, focus, bedtime and daily totals, locked with a password. Without the password the file cannot be opened.</string>
     <string name="passphrase_label">Password (8 characters or more)</string>
     <string name="action_export">Save backup to a file</string>
