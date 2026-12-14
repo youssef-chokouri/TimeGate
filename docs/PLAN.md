@@ -124,7 +124,7 @@ All instants are **epoch ms UTC** (`Long`). Gate times are **minutes of local da
 | Entity / table | Columns | Keys & indexes | Notes |
 |---|---|---|---|
 | `monitored_app` | `package_name` TEXT, `label` TEXT, `is_monitored` INT, `added_at` LONG | PK `package_name` | Label cached for history after uninstall. |
-| `app_rule` | `id` LONG, `package_name` TEXT, `daily_limit_ms` LONG?, `open_gate_cap_ms` LONG?, `warn_before_ms` LONG (default 5 min), `grace_ms` LONG (default 60 s, 0 = off), `enabled` INT, `pending_json` TEXT?, `pending_effective_at` LONG?, `updated_at` LONG | PK `id`; UNIQUE `package_name`; FK → `monitored_app` CASCADE | One rule per app. `pending_*` = strict-mode loosening that applies later (§5). |
+| `app_rule` | `id` LONG, `package_name` TEXT, `daily_limit_ms` LONG?, `open_gate_cap_ms` LONG?, `warn_before_ms` LONG (default 5 min), `extra_time_enabled` INT (default 1), `enabled` INT, `pending_json` TEXT?, `pending_effective_at` LONG?, `updated_at` LONG | PK `id`; UNIQUE `package_name`; FK → `monitored_app` CASCADE | One rule per app. `pending_*` = strict-mode loosening that applies later (§5). |
 | `gate` | `id` LONG, `rule_id` LONG, `type` TEXT (`OPEN`/`CLOSED`), `start_min` INT, `end_min` INT, `days_mask` INT, `label` TEXT? | PK `id`; FK → `app_rule` CASCADE; INDEX (`rule_id`, `type`) | `end_min <= start_min` ⇒ crosses midnight. Days mask refers to the day the gate **starts**. |
 | `usage_session` | `id` LONG, `package_name` TEXT, `start_at` LONG, `end_at` LONG? (NULL = open), `source` TEXT (`EVENTS`/`LIVE`), `end_reason` TEXT?, `zone_id` TEXT | PK `id`; INDEX (`package_name`, `start_at`); INDEX (`start_at`); INDEX (`end_at`) | Source of truth for accounting. One open row per package at most. |
 | `daily_usage` | `date` TEXT (ISO local date), `package_name` TEXT, `total_ms`, `counted_ms`, `gate_ms`, `launches` INT, `notifications` INT | PK (`date`, `package_name`); INDEX (`date`) | Snapshot written at day close (rules may change later, so history is frozen). Today is computed live. |
@@ -132,7 +132,7 @@ All instants are **epoch ms UTC** (`Long`). Gate times are **minutes of local da
 | `notification_event` | `id` LONG, `package_name` TEXT, `posted_at` LONG | PK `id`; INDEX (`package_name`, `posted_at`) | From NotificationListenerService. Content is **never** stored. |
 | `focus_schedule` | `id`, `name`, `days_mask`, `start_min`, `end_min`, `enabled` | PK `id` | Focus mode schedules. |
 | `focus_app` | `schedule_id`, `package_name` | PK (`schedule_id`, `package_name`); INDEX `package_name` | `schedule_id = 0` reserved for manual focus. |
-| `enforcement_log` | `id`, `package_name`, `at`, `action` (`BLOCK`/`WARN`/`GRACE`/`ALLOW_GATE`), `reason` | PK `id`; INDEX (`at`) | "Blocked attempts" insight + debugging. Pruned with retention. |
+| `enforcement_log` | `id`, `package_name`, `at`, `action` (`BLOCK`/`WARN`/`EXTEND`/`ALLOW_GATE`), `reason`, `extra_ms` LONG? | PK `id`; INDEX (`at`) | "Blocked attempts" insight + debugging. Pruned with retention. |
 | `ingest_cursor` | `id` = 1, `last_event_at` LONG | PK `id` | Incremental UsageEvents ingestion. |
 
 DataStore (`SettingsStore`): retention days (30/90/365), strict mode on/off, PIN hash + salt (or biometric flag), focus "manual on" + break-until instant, bedtime config (days, start, end, DND, grayscale, charging trigger), warning lead times, ongoing notification on/off, weekly report day/time, trusted-clock anchor (`wall`, `elapsed`) for anti-cheat.
@@ -234,18 +234,21 @@ fun usageToday(sessions, rule, date, zone, now): Usage
   day   = quotaDay(date, zone)
   insts = expandGates(rule.gates, day, zone)
   open  = effectiveOpen(insts)                        // list of disjoint intervals
-  counted = 0; inGate = 0
+  closed = union(insts.filter CLOSED)
+  counted = 0; inGate = 0; inClosed = 0
   for s in sessions overlapping day:
     iv = clip([s.start, s.end ?: now), day)           // open session counts up to now
     if iv.isEmpty: continue
     g  = measure(intersect(iv, open))                 // part inside open gates
     inGate  += g
-    counted += length(iv) − g                         // the rest, incl. time inside closed gates
-  return Usage(counted, inGate, total = counted + inGate)
+    c  = measure(intersect(iv, closed))               // leak while blocking; never uses quota
+    inClosed += c
+    counted += length(iv) − g − c                     // open and closed are disjoint
+  return Usage(counted, inGate, inClosed, total = counted + inGate + inClosed)
 ```
 
 Notes:
-- Time leaked inside a Closed Gate (enforcement latency) is counted toward the quota: it is "outside an Open Gate". It will be milliseconds in practice.
+- Time inside a Closed Gate (enforcement latency) is **not** counted toward the quota. It still shows in total screen time.
 - A session that crosses a gate boundary needs no special case: intersection with the gate intervals does the split.
 - A session crossing midnight is clipped per quota day, so each day gets its own part.
 
@@ -282,7 +285,7 @@ fun evaluate(pkg, now, zone, rule, sessions, focus, bedtime, breakUntil): Decisi
   if rule.limitMs == null:
       return Allow(validUntil = min(nextClosedStart, nextOpenStart))
   counted = usageToday(sessions, rule, localDate(now, zone), zone, now).counted
-  if counted >= rule.limitMs + graceUsedToday:
+  if counted >= rule.limitMs + extraTimeToday:
       return Block(QUOTA_REACHED, until = min(nextOpenStart, nextMidnight(now, zone)))
   left = rule.limitMs − counted
   return Allow(validUntil = min(now + left, nextClosedStart, nextOpenStart, nextMidnight),
@@ -319,13 +322,13 @@ fun evaluate(pkg, now, zone, rule, sessions, focus, bedtime, breakUntil): Decisi
 
 | Reason | Title | Body | Actions |
 |---|---|---|---|
-| `QUOTA_REACHED`, open gate later today | Daily limit reached | "You've used your 1 h for Facebook. Gate opens at 19:00." | Close · One more minute (if grace) |
-| `QUOTA_REACHED`, no gate | Daily limit reached | "Facebook unlocks tomorrow at 00:00." | Close · One more minute |
+| `QUOTA_REACHED`, open gate later today | Daily limit reached | "You've used your 1 h for Facebook. Gate opens at 19:00." | Close · Extra time (if unused today) |
+| `QUOTA_REACHED`, no gate | Daily limit reached | "Facebook unlocks tomorrow at 00:00." | Close · Extra time |
 | `CLOSED_GATE` | Gate closed | "Facebook is closed until 21:00." | Close |
 | `GATE_CAP_REACHED` | Gate time used up | "You've used 45 min of this gate. Opens again tomorrow at 19:00." | Close |
 | `FOCUS` / `BEDTIME` | Focus mode is on / Bedtime | "Paused until 17:00." | Close · Take a 5-min break (focus only, not in strict) |
 
-Grace: "One more minute" once per app per day, adds 60 s to the allowance, logged; disabled in strict mode.
+Extra time: once per app per day the user picks **1, 5 or 10 minutes**, added to the daily allowance and logged. Only for `QUOTA_REACHED`; disabled in strict mode.
 
 ### Latency targets
 
@@ -340,7 +343,7 @@ Grace: "One more minute" once per app per day, adds 60 s to the allowance, logge
 | Bypass | Counter |
 |---|---|
 | Edit/delete rules | PIN or biometric (`BiometricPrompt`, `DEVICE_CREDENTIAL` fallback) on rule screens + settings when strict mode is on. |
-| Loosen rules on impulse | Strict mode: loosening (higher limit, removing closed gate, adding open gate) goes to `pending_json`, applies next local day. Tightening applies immediately. |
+| Loosen rules on impulse | Strict mode: loosening (higher limit, removing closed gate, adding open gate) goes to `pending_json`, applies at 07:00 on the next local day. Tightening applies immediately. |
 | Disable Accessibility / force-stop / uninstall | Strict mode (opt-in): while a blocked state is active, overlay TimeGate's own Settings/App-info pages detected via Accessibility. Service-lost detection → `A11Y_LOST` event + persistent notification. No device-admin (Play-hostile, weak). |
 | Manual clock change | §6.1 anti-cheat. |
 | Split screen / PiP | Covered by window-list based detection. |
@@ -487,7 +490,7 @@ All test writing and running is delegated to the **`tester` subagent (Haiku)** �
 | Layer | Where it runs | Tools | Covers |
 |---|---|---|---|
 | `:engine` unit tests | **Work PC**, home PC | JUnit 5 + kotlin.test (JVM) | Interval math, gate expansion, quota, cap, decision, parser, validator, anti-cheat. Table-driven. |
-| Property tests | Same | Kotest property (or hand-rolled random loop) | Invariants: `counted + inGate == total`; counted never > total; result independent of session split points. |
+| Property tests | Same | Kotest property (or hand-rolled random loop) | Invariants: `counted + inGate + inClosed == total`; counted never > total; result independent of session split points. |
 | `:data` tests | Home PC (Robolectric) or device | Room in-memory DB | DAOs, migrations (`MigrationTestHelper`). |
 | ViewModel tests | Home PC | coroutines-test, Turbine | State mapping. |
 | Instrumented | Home PC device/emulator | AndroidX Test, UiAutomator, Compose UI test | Onboarding flows, block overlay appears when launching a blocked app, reboot recovery (`adb reboot`), time change (`adb shell cmd alarm set-time`/settings). |
@@ -520,7 +523,7 @@ Rule for most rows: limit 60 min, Open Gate 19:00–20:00 every day, zone `Europ
 | Q15 | Overnight cap spans midnight | cap 45m; 23:00–23:40 + 00:00–00:10 | 2nd session blocked at 00:05 (cap), GATE_CAP_REACHED |
 | Q16 | Cap normal | cap 45m; 19:00–19:45 | Block at 19:45 until 20:00 |
 | Q17 | Closed gate | Closed 21:00–23:00; now 21:30 | Block CLOSED_GATE until 23:00, even with quota left |
-| Q18 | Closed overlaps Open | Open 19–21, Closed 20–22; session 19:30–20:30 | gate 30m, counted 30m (20:00–20:30); now 20:10 → Block |
+| Q18 | Closed overlaps Open | Open 19–21, Closed 20–22; session 19:30–20:30 | gate 30m, closed 30m (20:00–20:30), counted 0; now 20:10 → Block |
 | Q19 | Two same-type overlapping gates | Open 18–19:30 + 19–20 | Validator rejects; engine union = 18–20 |
 | Q20 | DST spring forward | gate 02:00–03:00 on spring day | gate instance 03:00–03:00 → zero length → no gate that day; documented |
 | Q21 | DST spring, gate 01:30–03:30 | session 01:30–03:30 wall | real duration 1h, all in gate |
@@ -536,10 +539,10 @@ Rule for most rows: limit 60 min, Open Gate 19:00–20:00 every day, zone `Europ
 | Q31 | Screen off ends session | A resumed 10:00, SCREEN_NON_INTERACTIVE 10:10 | 10m |
 | Q32 | Warning time | 55m counted, warn 5m; now | warnAt = now (immediately), validUntil = now+5m |
 | Q33 | No limit, only gates | limit null, Closed 22–07 | Allow outside, Block inside; overnight closed spans midnight |
-| Q34 | Grace | limit reached, grace 60 s used | Allow 60 s, then Block; second grace refused |
+| Q34 | Extra time | limit reached, user picks 1, 5 or 10 min | Allow for that time, then Block; second request same day refused; available again next day |
 | Q35 | Full-day gate | Open 00:00–24:00 | everything uncounted; end_min 1440 handled |
 | Q36 | Zero-length gate | 10:00–10:00 | Validator rejects |
-| Q37 | Rule edited mid-day (strict) | loosen limit 60→120 at 14:00 | pending; effective next day 00:00 |
+| Q37 | Rule edited mid-day (strict) | loosen limit 60→120 at 14:00 | pending; effective next day 07:00 (also when edited at 02:00) |
 
 ---
 
@@ -614,23 +617,19 @@ Estimates in focused developer-days (one person). Work PC = W, home PC = H.
 | Browser URL view ids change | Web tracking breaks | v2 only, per-version id list, graceful "unsupported browser". |
 | Future Android restrictions on overlays / a11y | Enforcement breaks | Monitor platform betas each year; both enforcement paths maintained. |
 
-### Answers so far (2026-12-14)
+### Answers (2026-12-14, all closed)
 
-- Q1: personal use only. Sideload, no Play Store; §9 applies only if that changes.
-- Q9: English only for now.
-- Q10: tested on a real device and an emulator (at home).
-
-### Open questions (answer before/during MVP)
-
-1. **Distribution**: Play Store, or sideload/F-Droid only? (Drives §9 effort and whether strict-mode Settings guarding is acceptable.)
-2. **Split screen**: should both visible apps count (assumed) or only the focused one?
-3. **Usage inside a Closed Gate leak** (latency ms): count toward quota (assumed) or ignore?
-4. **Open Gate cap reached**: block until gate end (assumed), or fall back to counting against the daily quota for the rest of the gate?
-5. **Gate on DST gap day** (02:00–03:00 vanishes): skip that day (assumed) or shift?
-6. **Timezone travel**: accept longer/shorter day (assumed) or offer home-zone lock in MVP?
-7. **Grace minute**: keep in MVP? Count it toward quota (assumed yes)?
-8. **Strict mode loosening delay**: next day (assumed) or a fixed cooldown (e.g. 1 h)?
-9. **Languages**: English only for MVP? Arabic/French needed (RTL layout for the 24h timeline)?
-10. **Home devices** available for testing (brands, Android versions)?
-11. **Background audio** (YouTube in background via Premium): really not counted?
-12. **Minimum Open Gate granularity**: 5-minute steps in editor OK?
+| Q | Topic | Answer |
+|---|---|---|
+| 1 | Distribution | Personal use only; sideload. §9 applies only if that changes. |
+| 2 | Split screen | Every visible app counts. |
+| 3 | Leak inside a Closed Gate | Not counted toward the quota. |
+| 4 | Open Gate cap reached | Block until the gate ends. Cap is off unless the user sets it; without it the whole gate is free. |
+| 5 | DST gap removes a gate | Skip that day. |
+| 6 | Timezone travel | Use the new local time. |
+| 7 | Extra time | 1, 5 or 10 min, once per app per day. |
+| 8 | Strict-mode loosening | Applies next day at 07:00. |
+| 9 | Language | English only for now. |
+| 10 | Test devices | Real device and emulator, at home. |
+| 11 | Background audio | Does not count. |
+| 12 | Gate editor step | 5 minutes. |

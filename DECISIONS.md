@@ -10,3 +10,8 @@
 | 2026-12-14 | Phase 2 asks for a foreground service; PLAN §9 says none in Accessibility mode. | Foreground service only in the fallback (polling) mode. | Lower Play policy risk and battery use. |
 | 2026-12-14 | Phase 6 has export/backup; PLAN §12 puts it in v2. | Follow the prompt's phase order (Phase 6). | Explicit instruction. |
 | 2026-12-14 | Distribution and language? | Personal use (sideload), English only. No Play policy work unless that changes. | User's answers to PLAN §13 Q1, Q9. |
+| 2026-12-14 | Does time leaked inside a Closed Gate use quota? (Q3) | No. Tracked separately, shown in total screen time. | User's answer. |
+| 2026-12-14 | Open Gate cap reached? (Q4; user's answer was about gates without a cap) | Block until the gate ends. | Safest option; otherwise the cap limits nothing. |
+| 2026-12-14 | Extra time button? (Q7) | 1, 5 or 10 min, once per app per day, not in strict mode. | User's answer; strict-mode exclusion from PLAN §5. |
+| 2026-12-14 | When does a loosened rule apply? (Q8) | 07:00 on the next calendar day. | User's answer; "next calendar day" is the stricter reading for edits after midnight. |
+| 2026-12-14 | Remaining PLAN §13 questions (Q2, Q5, Q6, Q11, Q12) | As listed in PLAN §13. | User's answers. |

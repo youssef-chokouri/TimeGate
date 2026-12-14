@@ -49,6 +49,11 @@ Packages `com.timegate.<module>.<area>`; app features under `com.timegate.app.fe
   Days mask = day the gate starts.
 - Quota day = local day in the current zone (23 h / 25 h on DST).
 - Same-type gates must not overlap (rejected by validator).
+- Time inside a Closed Gate never uses quota.
+- Cap reached = blocked until the gate ends.
+- Extra time: 1/5/10 min, once per app per day, not in strict mode.
+- Strict mode: loosened rules apply next day 07:00.
+- Only visible apps count (split screen yes, background audio no).
 
 ## Tooling per machine
 Plugins caveman, ponytail, superpowers come from `.claude/settings.json` (`ui-ux-pro-max` disabled).
