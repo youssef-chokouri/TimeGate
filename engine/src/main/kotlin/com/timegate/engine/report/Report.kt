@@ -1,0 +1,52 @@
+package com.timegate.engine.report
+
+import com.timegate.engine.model.UsageSession
+import com.timegate.engine.quota.DailyTotals
+import com.timegate.engine.quota.dailyTotals
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
+
+private const val WEEK = 7L
+private const val TOP_APPS = 3
+private val REPORT_TIME: LocalTime = LocalTime.of(9, 0)
+
+data class AppTime(val packageName: String, val time: Duration)
+
+/** [total] is the 7 days before today, [previousTotal] the 7 days before those. [topApps] is from [total]. */
+data class WeekReport(val total: Duration, val previousTotal: Duration, val topApps: List<AppTime>)
+
+/** The [count] apps with the most time over all [totals] rows, most first, ties by package name. */
+fun topApps(totals: List<DailyTotals>, count: Int): List<AppTime> = totals
+    .groupBy { it.packageName }
+    .map { (packageName, rows) -> AppTime(packageName, rows.sumOfDurations()) }
+    .sortedWith(compareByDescending<AppTime> { it.time }.thenBy { it.packageName })
+    .take(count)
+
+/** Full local days only, so today is not included. A running session counts up to [now]. Top 3 apps. */
+fun weekReport(today: LocalDate, sessions: List<UsageSession>, zone: ZoneId, now: Instant): WeekReport {
+    // Without rules all time on screen is in the total.
+    fun totals(daysAgo: LongRange) =
+        daysAgo.flatMap { dailyTotals(today.minusDays(it), sessions, emptyList(), zone, now) }
+
+    val current = totals(1L..WEEK)
+    return WeekReport(
+        total = current.sumOfDurations(),
+        previousTotal = totals(WEEK + 1..WEEK * 2).sumOfDurations(),
+        topApps = topApps(current, TOP_APPS)
+    )
+}
+
+/** True if a Monday 09:00 (local) has passed since [lastShownAt]; always true when it is null. */
+fun weeklyReportDue(lastShownAt: Instant?, now: Instant, zone: ZoneId): Boolean {
+    val monday = now.atZone(zone).toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    fun reportTime(date: LocalDate) = date.atTime(REPORT_TIME).atZone(zone).toInstant()
+    val latest = reportTime(monday).takeIf { it <= now } ?: reportTime(monday.minusWeeks(1))
+    return lastShownAt == null || lastShownAt < latest
+}
+
+private fun List<DailyTotals>.sumOfDurations(): Duration = fold(Duration.ZERO) { sum, row -> sum + row.usage.total }

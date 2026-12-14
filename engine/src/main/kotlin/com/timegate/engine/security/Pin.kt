@@ -40,6 +40,6 @@ private fun decode(text: String): ByteArray? = try {
     null
 }
 
-private fun derive(pin: String, salt: ByteArray): ByteArray = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+internal fun derive(pin: String, salt: ByteArray): ByteArray = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
     .generateSecret(PBEKeySpec(pin.toCharArray(), salt, ITERATIONS, HASH_BITS))
     .encoded
