@@ -23,3 +23,7 @@ preference or a fact that the code and git history do not show. No personal data
 - `DECISIONS.md`: every deviation and answered question.
 - `docs/PLAN.md`: the spec (answers to open questions are in §13).
 - `docs/PROMPT.md`: the implementation instructions.
+
+## Lessons
+- Never edit project files with PowerShell `Get-Content`/`Set-Content` (BOM and encoding damage). Use the Edit tool, sed or perl.
+- After an engine or data change, a build can fail with "snapshots differs": run `:data:clean :platform:clean :app:clean`.

@@ -65,3 +65,12 @@
 | 2026-12-14 | Lint `ObsoleteSdkInt` on `mipmap-anydpi-v26` (minSdk is 26). | Check disabled for `:app`; folder kept. | In `mipmap-anydpi` the `<monochrome>` tag (API 33) makes AAPT drop the whole icon. |
 | 2026-12-14 | Detekt limits on DAOs, backup parsing and `notification()`. | `@Suppress` on those declarations (TooManyFunctions, DestructuringDeclarationWithTooManyEntries, LongParameterList). | Splitting them would add code for no gain. |
 | 2026-12-14 | Cloud backup and device transfer of app data. | Excluded everything (`data_extraction_rules.xml`, `fullBackupContent="false"`). | TimeGate has its own encrypted backup; rules must not leak through Google backup. |
+| 2026-12-15 | Redesign: dynamic colour or fixed palette? | Fixed Night Violet palette, dark and light. | One brand look on every phone; chosen by the user (style C). |
+| 2026-12-15 | Icons: font, library or drawables? | Vector drawables in `res/drawable` (no icon library). | No new dependency; small set. |
+| 2026-12-15 | Block, pause and lock overlay screens: Compose or Views? | Plain Views built in code, always dark. | They run from the accessibility service and the block activity; Views start fast and need no Compose host. |
+| 2026-12-15 | Block screen text per reason. | One fixed "kind line" per reason (6 strings), shown in a card. | The numbers (when it opens) stay in the body; no per-case logic in the view. |
+| 2026-12-15 | Focus timer inputs. | Timed fields (hours and minutes) instead of preset chips only. | Matches the new One UI layout. |
+| 2026-12-15 | "Best day" on the report. | The day with the least time in the 7 full days before today; earlier day on a tie; none when every day is zero. | Simple, testable rule in `:engine` (`bestDay`). |
+| 2026-12-15 | Detekt `LongParameterList` on Composables. | Suppressed on Composable functions only. | Compose functions take many small parameters by design. |
+| 2026-12-15 | Editing files with PowerShell `Get-Content`/`Set-Content`. | Never. Use the Edit tool, sed or perl. | It added a BOM and broke encoding in project files. |
+| 2026-12-15 | Widget ring drawable. | Rotate drawable with equal from and to degrees (270). | A rotate drawable also follows the progress level, so the arc started at the bottom. |

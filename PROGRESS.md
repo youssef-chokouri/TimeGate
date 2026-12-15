@@ -111,3 +111,13 @@ Known gaps:
 - [x] App icons, group and pause screen, pause overlay, streak on dashboard and widget
 
 The Android part compiles and passes the gate at home. Still not run on a device.
+
+## Phase 9 — Redesign (Night Violet, One UI layout)
+Design: `docs/superpowers/specs/` (redesign design doc). Plan: `docs/superpowers/plans/2026-12-14-redesign.md`.
+- [x] Theme: fixed Night Violet palette (dark and light), shared UI parts (TgPage, TgCard, GroupCard, ListRow, pills, IconBadge, Ring, BarChart).
+- [x] Home, Apps, Gate editor, Focus, Bedtime, Settings, Report (best day, change pill), Group and pause.
+- [x] Welcome, gates intro, setup, autostart steps (numbered, progress, bottom button).
+- [x] PIN pad (own keypad, 4 to 8 digits, set and confirm in a bottom sheet) and lock page.
+- [x] Block screen (lock in red ring, reason line, extra time pills) and pause screen (breathing circle, 10 s countdown).
+- [x] Big widget (ring, left, streak, top apps, next gate), small widget (bar), notification icon.
+- Known gaps: widgets have no preview image in the picker (it shows the app icon). Light-mode screenshots were not taken for the block, pause and widgets (they are always dark). The backup password field still uses the deprecated transformation.
