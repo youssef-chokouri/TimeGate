@@ -148,7 +148,7 @@
     <string name="focus_on_short">On</string>
     <string name="focus_off">Off</string>
     <string name="focus_until">until %1$s</string>
-    <string name="focus_until_midnight">until midnight</string>
+    <string name="focus_until_midnight">until you end it</string>
     <string name="focus_scheduled_until">Scheduled until %1$s</string>
     <string name="focus_end">End focus</string>
     <string name="quick_start">Quick start</string>

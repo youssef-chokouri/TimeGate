@@ -60,7 +60,7 @@ class GateEditorViewModel @Inject constructor(
     val state: StateFlow<GateEditorUiState> = mutableState.asStateFlow()
 
     /** The day the dial shows first. */
-    val today: DayOfWeek = LocalDate.now(clock).dayOfWeek
+    val today: DayOfWeek = LocalDate.now(clock.withZone(ZoneId.systemDefault())).dayOfWeek
 
     init {
         viewModelScope.launch {

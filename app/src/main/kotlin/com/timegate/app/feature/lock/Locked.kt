@@ -51,6 +51,7 @@ fun Locked(content: @Composable () -> Unit) {
 private fun PinPrompt(viewModel: LockViewModel, deviceUnlock: Boolean, onUnlocked: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val title = stringResource(R.string.pin_title)
     Column(
@@ -74,13 +75,19 @@ private fun PinPrompt(viewModel: LockViewModel, deviceUnlock: Boolean, onUnlocke
             value = pin,
             error = wrong,
             onChange = {
-                pin = it
-                wrong = false
+                if (!busy) {
+                    pin = it
+                    wrong = false
+                }
             }
         ) {
-            viewModel.check(pin) { right ->
-                if (right) onUnlocked() else wrong = true
-                pin = ""
+            if (!busy) {
+                busy = true
+                viewModel.check(pin) { right ->
+                    busy = false
+                    if (right) onUnlocked() else wrong = true
+                    pin = ""
+                }
             }
         }
         if (deviceUnlock && DeviceUnlock.isSupported) {
