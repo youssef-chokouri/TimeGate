@@ -13,7 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,8 +55,9 @@ fun SettingsScreen(
     data: SettingsViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var pinSheet by remember { mutableStateOf(false) }
-    var backupSheet by remember { mutableStateOf(false) }
+    // Saved so a rotation keeps the sheets open. The PIN being typed is not saved on purpose.
+    var pinSheet by rememberSaveable { mutableStateOf(false) }
+    var backupSheet by rememberSaveable { mutableStateOf(false) }
     val current = state
     TgPage(stringResource(R.string.nav_settings)) {
         item { HealthCard(onSetupHealth) }

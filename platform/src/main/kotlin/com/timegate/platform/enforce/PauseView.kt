@@ -53,6 +53,11 @@ internal fun pauseView(context: Context, packageName: String, open: () -> Unit, 
     var left = SECONDS
     val tick = object : Runnable {
         override fun run() {
+            if (left == 0) {
+                // Spoken once, when the wait is over; the numbers before it are not announced.
+                circle.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                circle.contentDescription = context.getString(R.string.pause_ready, name)
+            }
             circle.text = "$left"
             openButton.isEnabled = left == 0
             openButton.alpha = if (left == 0) 1f else DISABLED_ALPHA

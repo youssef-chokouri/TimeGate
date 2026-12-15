@@ -30,10 +30,13 @@ data class WeekReport(
     val days: List<DayTime> = emptyList()
 )
 
-/** The day with the least time, the earlier one on a tie; null when no day has any time. */
+/**
+ * The day with the least time, the earlier one on a tie; null when no day has any time. A zero day is skipped:
+ * it may be a day before the app had any data.
+ */
 fun bestDay(days: List<DayTime>): DayTime? = days
-    .takeIf { list -> list.any { !it.time.isZero } }
-    ?.minWithOrNull(compareBy<DayTime> { it.time }.thenBy { it.date })
+    .filter { !it.time.isZero }
+    .minWithOrNull(compareBy<DayTime> { it.time }.thenBy { it.date })
 
 /** The [count] apps with the most time over all [totals] rows, most first, ties by package name. */
 fun topApps(totals: List<DailyTotals>, count: Int): List<AppTime> = totals

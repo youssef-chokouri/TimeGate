@@ -84,6 +84,12 @@ class ReportTest {
     }
 
     @Test
+    fun `bestDay skips a zero day, which may be a day before the app was installed`() {
+        val day = { daysAgo: Long, minutes: Long -> DayTime(DAY.minusDays(daysAgo), mins(minutes)) }
+        assertEquals(day(5, 10), bestDay(listOf(day(7, 0), day(6, 20), day(5, 10), day(4, 40))))
+    }
+
+    @Test
     fun `bestDay is null when every day is zero or there are no days`() {
         assertNull(bestDay(listOf(DayTime(DAY, Duration.ZERO), DayTime(DAY.plusDays(1), Duration.ZERO))))
         assertNull(bestDay(emptyList()))

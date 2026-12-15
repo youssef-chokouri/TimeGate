@@ -80,7 +80,7 @@ internal fun LinearLayout.card(value: String): TextView = TextView(context).also
 
 /** A full-width round button: violet when [primary], else on a dark card. */
 internal fun LinearLayout.button(value: String, primary: Boolean, onClick: () -> Unit): Button =
-    pill(value, primary, onClick).also { addView(it, gapParams(MATCH_PARENT, context.dp(BUTTON_DP))) }
+    pill(value, primary, onClick).also { addView(it, gapParams(MATCH_PARENT)) }
 
 /** Secondary buttons side by side; [onClick] gets the index of the tapped one. */
 internal fun LinearLayout.buttonRow(labels: List<String>, onClick: (Int) -> Unit) {
@@ -89,7 +89,7 @@ internal fun LinearLayout.buttonRow(labels: List<String>, onClick: (Int) -> Unit
         val button = pill(label, primary = false) { onClick(index) }
         row.addView(
             button,
-            LinearLayout.LayoutParams(0, context.dp(BUTTON_DP), 1f).apply {
+            LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply {
                 if (index > 0) marginStart = context.dp(GAP_DP)
             }
         )
@@ -101,6 +101,8 @@ private fun LinearLayout.pill(value: String, primary: Boolean, onClick: () -> Un
     text = value
     textSize = BUTTON_SP
     isAllCaps = false
+    // At least this tall, taller when a long label wraps at a large font.
+    minHeight = context.dp(BUTTON_DP)
     typeface = Typeface.DEFAULT_BOLD
     stateListAnimator = null
     setTextColor(context.getColor(if (primary) R.color.tg_on_primary else R.color.tg_primary_light))

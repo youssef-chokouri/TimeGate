@@ -30,6 +30,8 @@ data class FocusUiState(
     val bedtime: Window? = null,
     val schedules: List<FocusSchedule> = emptyList(),
     val selected: Set<String> = emptySet(),
+    /** Strict mode refuses a break: it would loosen focus. */
+    val strict: Boolean = false,
     /** Package name to label, sorted by label. */
     val apps: List<Pair<String, String>> = emptyList()
 )
@@ -53,6 +55,7 @@ class FocusViewModel @Inject constructor(
                 bedtime = current.bedtime,
                 schedules = schedules,
                 selected = selected,
+                strict = current.strictAt(clock.instant()),
                 apps = apps
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, FocusUiState())
@@ -65,7 +68,11 @@ class FocusViewModel @Inject constructor(
 
     /** On by hand until midnight, or off. Either way a timed focus and a break end. */
     fun setOn(on: Boolean) = write {
-        settings.update { it.copy(focusOn = on, focusFrom = null, focusUntil = null, breakUntil = null) }
+        val zone = ZoneId.systemDefault()
+        val midnight = clock.instant().atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
+        settings.update {
+            it.copy(focusOn = on, focusFrom = null, focusUntil = midnight.takeIf { on }, breakUntil = null)
+        }
     }
 
     fun startFor(minutes: Long) = write {

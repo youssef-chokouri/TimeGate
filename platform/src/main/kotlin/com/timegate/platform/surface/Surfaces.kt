@@ -10,6 +10,7 @@ import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
 import com.timegate.engine.enforce.nextOpenings
+import com.timegate.engine.quota.DailyTotals
 import com.timegate.engine.quota.dailyTotals
 import com.timegate.engine.report.topApps
 import com.timegate.engine.stats.STREAK_WINDOW_DAYS
@@ -81,28 +82,21 @@ object Surfaces {
         val days = streak(date, history, rules, group, zone, now)?.takeIf { it > 0 }
         val good = days?.let { context.resources.getQuantityString(R.plurals.widget_streak, it, it) }
         val title = context.getString(R.string.widget_today, context.duration(total))
-        val limit = rules.mapNotNull { it.dailyLimit }.fold(Duration.ZERO, Duration::plus)
-        val counted = totals.filter { total ->
-            rules.any { it.packageName == total.packageName && it.dailyLimit != null }
-        }
-            .fold(Duration.ZERO) { sum, app -> sum + app.usage.counted }
-        val progress = if (limit.isZero) {
-            null
-        } else {
-            (counted.toMillis() * PERCENT / limit.toMillis()).toInt().coerceAtMost(
-                PERCENT
-            )
-        }
-        val left = if (limit.isZero) {
-            null
-        } else {
-            context.getString(
-                R.string.widget_left,
-                context.duration((limit - counted).coerceAtLeast(Duration.ZERO))
-            )
+        // Two budgets can run out: the apps' own daily limits added up, and the shared group limit. Show the tighter.
+        val limited = rules.filter { it.dailyLimit != null }.map { it.packageName }.toSet()
+        val limits = rules.mapNotNull { it.dailyLimit }.fold(Duration.ZERO, Duration::plus)
+        val own = limits.takeIf { !it.isZero }?.let { it to totals.filter { t -> t.packageName in limited }.counted() }
+        val shared = group?.let { it.limit to totals.filter { total -> total.packageName in it.apps }.counted() }
+        val tightest = listOfNotNull(own, shared).minByOrNull { (cap, used) -> cap - used }
+        val progress = tightest?.let { (cap, used) -> (used.toMillis() * PERCENT / cap.toMillis()).toInt() }
+            ?.coerceIn(0, PERCENT)
+        val left = tightest?.let { (cap, used) ->
+            context.getString(R.string.widget_left, context.duration((cap - used).coerceAtLeast(Duration.ZERO)))
         }
         return Summary(title, good.orEmpty(), apps, gate.orEmpty(), progress, left)
     }
+
+    private fun List<DailyTotals>.counted() = fold(Duration.ZERO) { sum, app -> sum + app.usage.counted }
 
     private fun widgetViews(context: Context, summary: Summary) =
         RemoteViews(context.packageName, R.layout.widget).apply {

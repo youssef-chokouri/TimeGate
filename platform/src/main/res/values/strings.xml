@@ -55,6 +55,7 @@
     <string name="block_group_body">Your group of apps has no time left. %1$s unlocks at %2$s.</string>
     <string name="pause_title">Take a breath</string>
     <string name="pause_body">Do you really want to open %1$s?</string>
+    <string name="pause_ready">You can open %1$s now</string>
     <string name="action_go_back">No, go back</string>
     <string name="action_open">Open %1$s</string>
     <string name="action_open_in">Open %1$s in %2$d s</string>

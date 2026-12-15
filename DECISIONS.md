@@ -69,7 +69,7 @@
 | 2026-12-15 | Icons: font, library or drawables? | Vector drawables in `res/drawable` (no icon library). | No new dependency; small set. |
 | 2026-12-15 | Block, pause and lock overlay screens: Compose or Views? | Plain Views built in code, always dark. | They run from the accessibility service and the block activity; Views start fast and need no Compose host. |
 | 2026-12-15 | Block screen text per reason. | One fixed "kind line" per reason (6 strings), shown in a card. | The numbers (when it opens) stay in the body; no per-case logic in the view. |
-| 2026-12-15 | Focus timer inputs. | Quick start tiles (25 min and 1 h) next to the manual start. | Matches the new One UI layout. Manual focus has no end time: it lasts until the user ends it. |
+| 2026-12-15 | Focus timer inputs. | Quick start tiles (25 min and 1 h) next to the manual start. | Matches the new One UI layout. Manual focus ends at the next local midnight (stored as its end time, so the block screen shows the real time); a timed focus ends at its own time, also past midnight. |
 | 2026-12-15 | "Best day" on the report. | The day with the least time in the 7 full days before today; earlier day on a tie; none when every day is zero. | Simple, testable rule in `:engine` (`bestDay`). |
 | 2026-12-15 | Detekt `LongParameterList` on Composables. | Suppressed on Composable functions only. | Compose functions take many small parameters by design. |
 | 2026-12-15 | Editing files with PowerShell `Get-Content`/`Set-Content`. | Never. Use the Edit tool, sed or perl. | It added a BOM and broke encoding in project files. |

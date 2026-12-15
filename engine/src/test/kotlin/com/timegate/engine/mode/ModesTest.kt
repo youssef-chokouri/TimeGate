@@ -103,12 +103,11 @@ class ModesTest {
     }
 
     @Test
-    fun `timed focus is capped at the end of the local day`() {
+    fun `timed focus that crosses midnight blocks until focusUntil, and again after midnight`() {
         val modes = Modes(focusApps = setOf(PKG), focusOn = true, focusUntil = local(NEXT_DAY, 1))
-        assertEquals(
-            Decision.Block(BlockReason.FOCUS, local(NEXT_DAY, 0), null),
-            pauseFor(PKG, hasRule = false, modes, local(DAY, 23), PARIS)
-        )
+        val expected = Decision.Block(BlockReason.FOCUS, local(NEXT_DAY, 1), null)
+        assertEquals(expected, pauseFor(PKG, hasRule = false, modes, local(DAY, 23), PARIS))
+        assertEquals(expected, pauseFor(PKG, hasRule = false, modes, local(NEXT_DAY, 0, 30), PARIS))
     }
 
     @Test

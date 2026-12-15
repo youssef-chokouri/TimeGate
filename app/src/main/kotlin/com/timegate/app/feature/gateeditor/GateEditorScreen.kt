@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.timegate.app.R
 import com.timegate.app.feature.common.DayDot
 import com.timegate.app.feature.common.clockText
+import com.timegate.app.feature.common.dayName
 import com.timegate.app.feature.common.dayText
 import com.timegate.app.feature.common.daysText
 import com.timegate.app.feature.common.durationText
@@ -133,9 +134,19 @@ private fun Dial(rule: AppRule, today: DayOfWeek) {
     var day by rememberSaveable { mutableStateOf(today) }
     val limit = rule.dailyLimit
     val limitText = if (limit == null) stringResource(R.string.tile_no_limit) else durationText(limit.toMinutes())
+    val segments = daySegments(rule.gates, day)
+    val gates = segments.map {
+        val kind = if (it.type == GateType.OPEN) R.string.intro_open_title else R.string.intro_closed_title
+        "${stringResource(kind)} ${stringResource(R.string.gate_times, clockText(it.startMin), clockText(it.endMin))}"
+    }
+    val description = stringResource(
+        R.string.dial_description,
+        dayName(day),
+        gates.joinToString().ifEmpty { stringResource(R.string.dial_no_gates) }
+    )
     TgCard {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            GateDial(dialArcs(daySegments(rule.gates, day)), stringResource(R.string.dial_description)) {
+            GateDial(dialArcs(segments), description) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         stringResource(R.string.daily_limit),

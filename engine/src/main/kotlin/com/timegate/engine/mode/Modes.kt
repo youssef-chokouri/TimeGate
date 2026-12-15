@@ -53,7 +53,7 @@ fun bedtimeActive(modes: Modes, now: Instant, zone: ZoneId): Boolean =
 
 /**
  * The bedtime or focus block for this app, or null. Bedtime wins over focus. `until` is the end of the
- * window; for focus switched on by hand it is the end of the local day, or [Modes.focusUntil] if sooner.
+ * window; for focus switched on by hand it is [Modes.focusUntil], or the end of the local day when that is null.
  * `nextOpen` is null.
  */
 fun pauseFor(packageName: String, hasRule: Boolean, modes: Modes, now: Instant, zone: ZoneId): Decision.Block? {
@@ -73,9 +73,9 @@ fun scheduledFocusEnd(modes: Modes, now: Instant, zone: ZoneId): Instant? =
 private fun focusEnd(modes: Modes, now: Instant, zone: ZoneId): Instant? {
     if (modes.breakUntil != null && now < modes.breakUntil) return null
     val manual = modes.focusOn && (modes.focusUntil == null || now < modes.focusUntil)
-    val dayEnd = quotaDay(now.atZone(zone).toLocalDate(), zone).end
-    return scheduledFocusEnd(modes, now, zone)
-        ?: listOfNotNull(dayEnd, modes.focusUntil).min().takeIf { manual }
+    // Focus with an end time runs to that time, even past midnight. Without one it ends with the local day.
+    val manualEnd = modes.focusUntil ?: quotaDay(now.atZone(zone).toLocalDate(), zone).end
+    return scheduledFocusEnd(modes, now, zone) ?: manualEnd.takeIf { manual }
 }
 
 /** The next moment focus or bedtime may start or stop: a window edge, the end of a break or of timed focus. */

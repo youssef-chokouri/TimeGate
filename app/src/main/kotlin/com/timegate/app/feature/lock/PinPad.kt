@@ -17,7 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.timegate.app.R
 import com.timegate.app.ui.theme.Tg
@@ -63,7 +67,8 @@ fun PinPad(value: String, error: Boolean, onChange: (String) -> Unit, onSubmit: 
 @Composable
 private fun Dots(count: Int, error: Boolean) {
     val filled = if (error) Tg.colors.closed else MaterialTheme.colorScheme.primary
-    Row(Modifier.height(14.dp), Arrangement.spacedBy(14.dp)) {
+    val description = pluralStringResource(R.plurals.pin_digits_entered, count, count)
+    Row(Modifier.height(14.dp).semantics { contentDescription = description }, Arrangement.spacedBy(14.dp)) {
         repeat(maxOf(PIN_MIN, count)) { index ->
             Box(
                 Modifier
@@ -78,7 +83,9 @@ private fun Dots(count: Int, error: Boolean) {
 @Composable
 private fun DigitKey(digit: Char, onClick: () -> Unit) {
     Box(
-        Modifier.size(KEY).clip(CircleShape).background(Tg.colors.card).clickable(onClick = onClick),
+        Modifier.size(
+            KEY
+        ).clip(CircleShape).background(Tg.colors.card).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text("$digit", style = MaterialTheme.typography.headlineMedium)
@@ -93,7 +100,7 @@ private fun IconKey(icon: Int, description: String, primary: Boolean = false, on
             .size(KEY)
             .clip(CircleShape)
             .background(if (primary) scheme.primary else scheme.background)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(painterResource(icon), description, tint = if (primary) scheme.onPrimary else scheme.onBackground)

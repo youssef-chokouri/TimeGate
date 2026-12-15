@@ -130,7 +130,8 @@
     <string name="open_cap">Limit time inside an Open Gate</string>
     <string name="allow_extra_time">Allow extra time once a day</string>
     <string name="warn_before">Warn me before blocking</string>
-    <string name="dial_description">The gates of the chosen day on a 24 hour clock</string>
+    <string name="dial_description">24 hour clock, %1$s: %2$s</string>
+    <string name="dial_no_gates">no gates</string>
     <string name="gates">Gates</string>
     <string name="gate_open_note">Open Gate, not counted</string>
     <string name="gate_times">%1$s – %2$s</string>
@@ -148,7 +149,7 @@
     <string name="focus_on_short">On</string>
     <string name="focus_off">Off</string>
     <string name="focus_until">until %1$s</string>
-    <string name="focus_until_midnight">until you end it</string>
+    <string name="focus_until_midnight">until midnight</string>
     <string name="focus_scheduled_until">Scheduled until %1$s</string>
     <string name="focus_end">End focus</string>
     <string name="quick_start">Quick start</string>
@@ -188,6 +189,10 @@
     <string name="pin_confirm">Enter the same PIN again</string>
     <string name="pin_mismatch">The two PINs are not the same. Start again.</string>
     <string name="action_delete_digit">Delete digit</string>
+    <plurals name="pin_digits_entered">
+        <item quantity="one">%d digit entered</item>
+        <item quantity="other">%d digits entered</item>
+    </plurals>
 
     <string name="report_title">Your week</string>
     <string name="report_less">▼ %1$s less than last week</string>

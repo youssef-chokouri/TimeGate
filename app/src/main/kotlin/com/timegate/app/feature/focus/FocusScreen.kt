@@ -53,7 +53,11 @@ fun FocusScreen(viewModel: FocusViewModel, onBedtime: () -> Unit) {
     val scheduled = viewModel.scheduledUntil(now)
     TgPage(stringResource(R.string.nav_focus), subtitle = stringResource(R.string.focus_subtitle), spacing = 12.dp) {
         item { Hero(state, now, manual, scheduled, { viewModel.setOn(true) }) { viewModel.setOn(false) } }
-        if (manual || scheduled != null) item { Breaks(state.breakUntil?.takeIf { it > now }, viewModel::takeBreak) }
+        if (!state.strict &&
+            (manual || scheduled != null)
+        ) {
+            item { Breaks(state.breakUntil?.takeIf { it > now }, viewModel::takeBreak) }
+        }
         if (!manual) {
             item { SectionLabel(stringResource(R.string.quick_start)) }
             item { QuickTiles(viewModel::startFor) }
