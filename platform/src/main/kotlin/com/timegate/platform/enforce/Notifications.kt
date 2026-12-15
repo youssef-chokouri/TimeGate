@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import com.timegate.platform.R
 
 internal enum class Channel(val id: String, val importance: Int) {
     WARNINGS("warnings", NotificationManager.IMPORTANCE_HIGH),
@@ -28,7 +29,8 @@ internal fun Context.notification(
     val manager = getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(NotificationChannel(channel.id, getString(name), channel.importance))
     return Notification.Builder(this, channel.id)
-        .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        .setSmallIcon(R.drawable.ic_stat_timegate)
+        .setColor(getColor(R.color.tg_primary))
         .setContentTitle(title)
         .setContentText(body)
         .setContentIntent(open)

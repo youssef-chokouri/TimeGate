@@ -4,37 +4,70 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#1B3A4B"
-    tools:ignore="Overdraw"
+    android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="16dp"
+    tools:ignore="Overdraw">
 
-    <TextView
-        android:id="@+id/widget_total"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="#FFFFFF"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ProgressBar
+            android:id="@+id/widget_ring"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="14dp"
+            android:max="100"
+            android:progressDrawable="@drawable/widget_ring" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_total"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/tg_text"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_left"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/tg_primary_light"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
 
     <TextView
         android:id="@+id/widget_streak"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#B0D4E3"
+        android:layout_marginTop="8dp"
+        android:textColor="@color/tg_muted"
         android:textSize="12sp" />
 
     <TextView
         android:id="@+id/widget_apps"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#FFFFFF"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/tg_text"
         android:textSize="14sp" />
 
     <TextView
         android:id="@+id/widget_gate"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#B0D4E3"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/tg_muted"
         android:textSize="12sp" />
 </LinearLayout>

@@ -19,6 +19,8 @@
     <string name="widget_today">Today: %1$s</string>
     <string name="widget_app">%1$s: %2$s</string>
     <string name="widget_next_gate">%1$s gate opens %2$s</string>
+    <string name="widget_small_description">Today\'s screen time and how much is left.</string>
+    <string name="widget_left">%1$s left</string>
     <string name="widget_description">Today\'s screen time, most used apps and the next gate.</string>
     <string name="duration_minutes">%1$d min</string>
     <string name="duration_hours">%1$d h %2$d min</string>

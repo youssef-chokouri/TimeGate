@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import com.timegate.engine.enforce.nextOpenings
 import com.timegate.engine.quota.dailyTotals
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.first
 private const val ONGOING_ID = 2
 private const val TOP = 3
 private const val MINUTES_PER_HOUR = 60
+private const val PERCENT = 100
 
 /** The extra places that show today's numbers: the home screen widget and the ongoing notification. */
 object Surfaces {
@@ -37,9 +39,10 @@ object Surfaces {
         val ongoing = host.settingsStore.settings.first().ongoingNotification
         val manager = AppWidgetManager.getInstance(context)
         val widgets = manager.getAppWidgetIds(ComponentName(context, TimeGateWidget::class.java))
+        val smalls = manager.getAppWidgetIds(ComponentName(context, TimeGateSmallWidget::class.java))
         val notifications = context.getSystemService(NotificationManager::class.java)
         if (!ongoing) notifications.cancel(ONGOING_ID)
-        if (!ongoing && widgets.isEmpty()) return
+        if (!ongoing && widgets.isEmpty() && smalls.isEmpty()) return
 
         val today = todaySummary(context, host)
         if (ongoing) {
@@ -54,6 +57,7 @@ object Surfaces {
             context.post(ONGOING_ID, notification)
         }
         if (widgets.isNotEmpty()) manager.updateAppWidget(widgets, widgetViews(context, today))
+        if (smalls.isNotEmpty()) manager.updateAppWidget(smalls, smallViews(context, today))
     }
 
     private suspend fun todaySummary(context: Context, host: TimeGateHost): Summary {
@@ -77,7 +81,27 @@ object Surfaces {
         val days = streak(date, history, rules, group, zone, now)?.takeIf { it > 0 }
         val good = days?.let { context.resources.getQuantityString(R.plurals.widget_streak, it, it) }
         val title = context.getString(R.string.widget_today, context.duration(total))
-        return Summary(title, good.orEmpty(), apps, gate.orEmpty())
+        val limit = rules.mapNotNull { it.dailyLimit }.fold(Duration.ZERO, Duration::plus)
+        val counted = totals.filter { total ->
+            rules.any { it.packageName == total.packageName && it.dailyLimit != null }
+        }
+            .fold(Duration.ZERO) { sum, app -> sum + app.usage.counted }
+        val progress = if (limit.isZero) {
+            null
+        } else {
+            (counted.toMillis() * PERCENT / limit.toMillis()).toInt().coerceAtMost(
+                PERCENT
+            )
+        }
+        val left = if (limit.isZero) {
+            null
+        } else {
+            context.getString(
+                R.string.widget_left,
+                context.duration((limit - counted).coerceAtLeast(Duration.ZERO))
+            )
+        }
+        return Summary(title, good.orEmpty(), apps, gate.orEmpty(), progress, left)
     }
 
     private fun widgetViews(context: Context, summary: Summary) =
@@ -86,13 +110,37 @@ object Surfaces {
             setTextViewText(R.id.widget_streak, summary.streak)
             setTextViewText(R.id.widget_apps, summary.apps)
             setTextViewText(R.id.widget_gate, summary.nextGate)
+            setTextViewText(R.id.widget_left, summary.left.orEmpty())
+            setViewVisibility(R.id.widget_ring, if (summary.limitProgress == null) View.GONE else View.VISIBLE)
+            setProgressBar(R.id.widget_ring, PERCENT, summary.limitProgress ?: 0, false)
             setOnClickPendingIntent(R.id.widget_root, context.appIntent())
         }
 
-    private class Summary(val total: String, val streak: String, val apps: String, val nextGate: String)
+    private fun smallViews(context: Context, summary: Summary) =
+        RemoteViews(context.packageName, R.layout.widget_small).apply {
+            setTextViewText(R.id.widget_total, summary.total)
+            setTextViewText(R.id.widget_left, summary.left ?: summary.streak)
+            setViewVisibility(R.id.widget_bar, if (summary.limitProgress == null) View.GONE else View.VISIBLE)
+            setProgressBar(R.id.widget_bar, PERCENT, summary.limitProgress ?: 0, false)
+            setOnClickPendingIntent(R.id.widget_root, context.appIntent())
+        }
+
+    private class Summary(
+        val total: String,
+        val streak: String,
+        val apps: String,
+        val nextGate: String,
+        val limitProgress: Int?,
+        val left: String?
+    )
 }
 
 class TimeGateWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+        inBackground { Surfaces.refresh(context) }
+}
+
+class TimeGateSmallWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
         inBackground { Surfaces.refresh(context) }
 }
