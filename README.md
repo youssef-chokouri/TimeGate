@@ -111,12 +111,12 @@ Rules for contributors are in [CLAUDE.md](CLAUDE.md).
 - Picture-in-picture windows are not counted or blocked.
 - The block screen covers one app at a time (split screen with two blocked apps).
 - A wrong clock set before a restart is trusted after it.
-- Strict mode does not cover TimeGate's own App info page, and focus can still be ended by hand.
+- Strict mode does not cover TimeGate's own App info page.
 - No "start when charging" for bedtime.
 - The PIN being typed is cleared when the screen rotates.
 - English only.
 - "Messages only" is for Instagram, needs the accessibility service, and can stop working when Instagram
-  changes its screens. It is not saved in backups.
+  changes its screens.
 
 ## Documents
 

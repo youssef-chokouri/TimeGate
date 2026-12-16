@@ -125,5 +125,23 @@ Design: `docs/superpowers/specs/` (redesign design doc). Plan: `docs/superpowers
 
 ## Phase 10 — Instagram "Messages only"
 - [x] Switch on Instagram's app page, engine rule, screen watcher in the accessibility service.
-- Known gaps: not in backups; without the accessibility service it does nothing and limits block all of Instagram;
+- Known gaps: without the accessibility service it does nothing and limits block all of Instagram;
   profile pages are reachable when no limit is used up; depends on Instagram 457 view ids.
+
+## Phase 11 — Gap clean-up (2026-12-16)
+- [x] Messages only is in backups. Strict mode: running focus cannot be ended or shortened, focus apps and
+  schedules cannot be removed. Widget picker previews (Android 12+). Backup password uses `SecureTextField`.
+  These replace the matching "Known gaps" lines above.
+- Not done: picture-in-picture (needs its own design: counting needs live sessions, the window cannot be closed),
+  bedtime "start when charging", dim-screen fallback, strict mode on the App info page.
+
+## Real-device tests, Galaxy S25 Ultra (2026-12-16)
+- Pass: daily limit block, extra time once, Open Gate, Closed Gate, group limit, pause screen, focus with break,
+  bedtime, backup and restore, Instagram messages only (tabs and used-up limit).
+- Found and fixed: a late launcher window event cancelled the timer, so a limit did not fire while the app
+  stayed open. Block screen text "at tomorrow at" fixed.
+- Also pass: restart (gate still blocks), clock set back one hour (still blocks, warning shown), PIN,
+  strict mode (no End or break during focus, removing a rule waits until 07:00 the next day).
+- Not tested yet: split screen, locked for hours, widgets, clock set forward,
+  Instagram chats and shared reels, Do Not Disturb.
+- To check: the PIN pad needs the check key after the digits; the owner missed it twice.
