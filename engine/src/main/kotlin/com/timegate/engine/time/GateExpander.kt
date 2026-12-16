@@ -11,9 +11,20 @@ import java.time.ZonedDateTime
 /** One concrete occurrence of a [Gate]. */
 data class GateInstance(val gate: Gate, val interval: Interval)
 
-/** The local calendar day, 23 h or 25 h long on DST changes. */
-fun quotaDay(date: LocalDate, zone: ZoneId) =
-    Interval(date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant())
+/** Limits, totals and streaks count days from this local time, not from midnight (asked by the user). */
+val DAY_START: LocalTime = LocalTime.of(7, 0)
+
+/** The quota day named [date]: from [DAY_START] on [date] to [DAY_START] the next day; 23 h or 25 h on DST. */
+fun quotaDay(date: LocalDate, zone: ZoneId) = Interval(
+    date.atTime(DAY_START).atZone(zone).toInstant(),
+    date.plusDays(1).atTime(DAY_START).atZone(zone).toInstant()
+)
+
+/** The quota day [instant] falls in: before [DAY_START] it is still the day before. */
+fun quotaDate(instant: Instant, zone: ZoneId): LocalDate {
+    val local = instant.atZone(zone)
+    return if (local.toLocalTime() < DAY_START) local.toLocalDate().minusDays(1) else local.toLocalDate()
+}
 
 /** All non-empty occurrences that overlap [window]. */
 fun expandGates(gates: List<Gate>, window: Interval, zone: ZoneId): List<GateInstance> {

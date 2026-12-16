@@ -167,3 +167,8 @@ Design: `docs/superpowers/specs/` (redesign design doc). Plan: `docs/superpowers
   search, and delete with a confirm dialog. Pause list moved to switches on the same page. Widget uses the
   tightest group.
 - Checked by the owner on the S25: works.
+
+## Phase 14 — Day starts at 07:00 (2026-12-16)
+- [x] Engine: `quotaDay` is 07:00 to 07:00, `quotaDate` names the day; every caller and the old midnight tests moved to it.
+- [x] App: today chart starts at 07:00; help text says blocks lift at 07:00.
+- Not checked on the phone yet.

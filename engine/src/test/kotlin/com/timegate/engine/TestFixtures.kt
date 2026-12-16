@@ -28,6 +28,12 @@ val ALL_DAYS: Set<DayOfWeek> = DayOfWeek.entries.toSet()
 fun local(date: LocalDate, hour: Int, minute: Int = 0, second: Int = 0, zone: ZoneId = PARIS): Instant =
     ZonedDateTime.of(date.atTime(hour, minute, second), zone).toInstant()
 
+/** Local midnight to local midnight, for tests about the clock day rather than the quota day. */
+fun calendarDay(date: LocalDate, zone: ZoneId = PARIS) = com.timegate.engine.time.Interval(
+    date.atStartOfDay(zone).toInstant(),
+    date.plusDays(1).atStartOfDay(zone).toInstant()
+)
+
 fun utc(text: String): Instant = Instant.parse(text)
 
 fun mins(n: Long): Duration = Duration.ofMinutes(n)

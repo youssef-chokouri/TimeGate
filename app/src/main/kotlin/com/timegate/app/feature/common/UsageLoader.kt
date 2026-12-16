@@ -19,6 +19,8 @@ import com.timegate.engine.quota.sharedLeft
 import com.timegate.engine.stats.STREAK_WINDOW_DAYS
 import com.timegate.engine.stats.hourlyUsage
 import com.timegate.engine.stats.streak
+import com.timegate.engine.time.DAY_START
+import com.timegate.engine.time.quotaDate
 import com.timegate.engine.time.quotaDay
 import java.time.Clock
 import java.time.Duration
@@ -31,6 +33,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 const val WEEK = 7
+
+private const val HOURS_PER_DAY = 24
+private const val LABEL_STEP = 6
+
+/** Labels under the [Overview.hourly] chart: 07, 13, 19, 01, 07. */
+val HOUR_LABELS: List<String> =
+    (0..HOURS_PER_DAY step LABEL_STEP).map { ((DAY_START.hour + it) % HOURS_PER_DAY).toString().padStart(2, '0') }
 
 data class Day(val date: LocalDate, val totals: List<DailyTotals>) {
     val total: Duration get() = totals.fold(Duration.ZERO) { sum, app -> sum + app.usage.total }
@@ -60,11 +69,15 @@ data class Overview(
     fun label(packageName: String): String =
         labels[packageName] ?: otherLabels[packageName] ?: rules[packageName]?.label ?: packageName
 
-    /** One app's use per hour today, or everything when [packageName] is null. */
+    /** One app's use per hour today, from the 07:00 day start, or everything when [packageName] is null. */
     fun hourly(packageName: String? = null): List<Duration> {
         val sessions = today.sessions.filter { packageName == null || it.packageName == packageName }
-        return hourlyUsage(days.last().date, sessions, zone, now)
+        val byClockHour = hourlyUsage(days.last().date, sessions, zone, now)
+        return byClockHour.drop(DAY_START.hour) + byClockHour.take(DAY_START.hour)
     }
+
+    /** The bar of [hourly] for the current hour. */
+    val hourBar: Int get() = (now.atZone(zone).hour - DAY_START.hour + HOURS_PER_DAY) % HOURS_PER_DAY
 
     /** What bedtime, focus, the rule and the group limit say right now; null for apps with none of them. */
     fun decision(packageName: String): Decision? {
@@ -89,7 +102,7 @@ class UsageLoader @Inject constructor(
         ingest()
         val now = clock.instant()
         val zone = ZoneId.systemDefault()
-        val today = now.atZone(zone).toLocalDate()
+        val today = quotaDate(now, zone)
         val dates = (WEEK - 1 downTo 0).map { today.minusDays(it.toLong()) }
         val todayRange = quotaDay(today, zone)
         val week = stats.stats(quotaDay(dates.first(), zone).start, todayRange.end)

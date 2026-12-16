@@ -21,7 +21,7 @@ class RetentionTest {
     fun `events from the start of the day today minus the kept days are the cutoff`() {
         listOf(30, 90, 365).forEach { days ->
             assertEquals(
-                local(DAY.minusDays(days.toLong()), 0),
+                local(DAY.minusDays(days.toLong()), 7),
                 retentionCutoffs(days, now, PARIS).eventsBefore,
                 "days=$days"
             )
@@ -38,13 +38,13 @@ class RetentionTest {
 
     @Test
     fun `today is the local day in the given zone`() {
-        // 23:30 UTC on 14 June is 01:30 on 15 June in Paris, but 19:30 on 14 June in New York.
-        val instant = utc("2026-06-14T23:30:00Z")
+        // 05:30 UTC on 15 June is 07:30 in Paris (day of the 15th), but 01:30 in New York (still the 14th).
+        val instant = utc("2026-06-15T05:30:00Z")
         val paris = retentionCutoffs(30, instant, PARIS)
         val newYork = retentionCutoffs(30, instant, NEW_YORK)
 
-        assertEquals(local(DAY.minusDays(30), 0), paris.eventsBefore)
-        assertEquals(local(DAY.minusDays(31), 0, zone = NEW_YORK), newYork.eventsBefore)
+        assertEquals(local(DAY.minusDays(30), 7), paris.eventsBefore)
+        assertEquals(local(DAY.minusDays(31), 7, zone = NEW_YORK), newYork.eventsBefore)
         assertEquals(DAY.minusDays(366), newYork.dailyBefore)
     }
 }

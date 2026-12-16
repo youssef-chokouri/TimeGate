@@ -34,10 +34,10 @@ class StatsTest {
     }
 
     @Test
-    fun `a session crossing midnight counts only its part on each day`() {
-        val sessions = listOf(UsageSession(PKG, local(DAY, 23, 30), local(NEXT_DAY, 0, 30)))
-        assertEquals(hours(23 to mins(30)), hourlyUsage(DAY, sessions, PARIS, FAR_LATER))
-        assertEquals(hours(0 to mins(30)), hourlyUsage(NEXT_DAY, sessions, PARIS, FAR_LATER))
+    fun `a session crossing the 07-00 day start counts only its part on each day`() {
+        val sessions = listOf(UsageSession(PKG, local(NEXT_DAY, 6, 30), local(NEXT_DAY, 7, 30)))
+        assertEquals(hours(6 to mins(30)), hourlyUsage(DAY, sessions, PARIS, FAR_LATER))
+        assertEquals(hours(7 to mins(30)), hourlyUsage(NEXT_DAY, sessions, PARIS, FAR_LATER))
     }
 
     @Test
@@ -53,16 +53,18 @@ class StatsTest {
     }
 
     @Test
-    fun `a running session that started before midnight is clipped to the end of its day`() {
-        val sessions = listOf(UsageSession(PKG, local(DAY, 23, 30), null))
-        assertEquals(hours(23 to mins(30)), hourlyUsage(DAY, sessions, PARIS, local(NEXT_DAY, 0, 10)))
+    fun `a running session that started before 07-00 is clipped to the end of its day`() {
+        val sessions = listOf(UsageSession(PKG, local(NEXT_DAY, 6, 30), null))
+        assertEquals(hours(6 to mins(30)), hourlyUsage(DAY, sessions, PARIS, local(NEXT_DAY, 7, 10)))
     }
 
     @Test
     fun `on a 25 hour day both 02 00 hours land in index 2`() {
-        val sessions = listOf(UsageSession(PKG, local(FALL_BACK_DAY, 0), local(FALL_BACK_DAY.plusDays(1), 0)))
+        // The quota day before the change runs 07:00 to 07:00 and holds the repeated hour.
+        val day = FALL_BACK_DAY.minusDays(1)
+        val sessions = listOf(UsageSession(PKG, local(day, 7), local(FALL_BACK_DAY, 7)))
         val expected = List(24) { if (it == 2) mins(120) else mins(60) }
-        assertEquals(expected, hourlyUsage(FALL_BACK_DAY, sessions, PARIS, FAR_LATER))
+        assertEquals(expected, hourlyUsage(day, sessions, PARIS, FAR_LATER))
     }
 
     @Test

@@ -215,14 +215,14 @@ class IngestUsageTest {
     }
 
     @Test
-    fun `a run after midnight refreshes yesterday and today`() {
-        val source = FakeSource().apply { events = listOf(resumed(local(DAY, 22))) }
+    fun `a run after the 07-00 day start refreshes yesterday and today`() {
+        val source = FakeSource().apply { events = listOf(resumed(local(NEXT_DAY, 5))) }
         val store = FakeStore()
-        ingestAt(source, store, local(DAY, 23))
+        ingestAt(source, store, local(NEXT_DAY, 6))
 
-        source.events = listOf(resumed(local(DAY, 22)), paused(local(NEXT_DAY, 0, 20)))
+        source.events = listOf(resumed(local(NEXT_DAY, 5)), paused(local(NEXT_DAY, 7, 20)))
         store.savedDates.clear()
-        ingestAt(source, store, local(NEXT_DAY, 0, 30))
+        ingestAt(source, store, local(NEXT_DAY, 7, 30))
 
         assertEquals(listOf(DAY, NEXT_DAY), store.savedDates)
         assertEquals(

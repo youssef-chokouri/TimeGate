@@ -3,6 +3,7 @@ package com.timegate.engine.quota
 import com.timegate.engine.model.AppRule
 import com.timegate.engine.model.GroupLimit
 import com.timegate.engine.model.UsageSession
+import com.timegate.engine.time.quotaDate
 import com.timegate.engine.time.quotaDay
 import java.time.Duration
 import java.time.Instant
@@ -48,7 +49,7 @@ fun sharedLeft(
     now: Instant,
     zone: ZoneId
 ): Duration? = group?.takeIf { packageName in it.apps }?.let {
-    it.limit - groupCounted(now.atZone(zone).toLocalDate(), it, rules, sessions, zone, now)
+    it.limit - groupCounted(quotaDate(now, zone), it, rules, sessions, zone, now)
 }
 
 /** The members' counted time on [date], added up. */

@@ -13,6 +13,7 @@ import com.timegate.engine.model.AppRule
 import com.timegate.engine.model.UsageSession
 import com.timegate.engine.quota.sharedLeft
 import com.timegate.engine.time.Interval
+import com.timegate.engine.time.quotaDate
 import com.timegate.engine.time.quotaDay
 import java.time.Clock
 import java.time.Duration
@@ -111,7 +112,7 @@ class Enforcer(
             val now = clock.instant()
             val modes = store.modes()
             val zoneId = modes.homeZone ?: zone()
-            val today = quotaDay(now.atZone(zoneId).toLocalDate(), zoneId)
+            val today = quotaDay(quotaDate(now, zoneId), zoneId)
             val sessions = store.sessions(today.start - LOOK_BACK, today.end)
             val running = sessions.filter { it.end == null }.map { it.packageName }
             val rules = store.rules().associateBy { it.packageName }
@@ -211,7 +212,7 @@ class Enforcer(
 
     private suspend fun mayAddTime(rule: AppRule, now: Instant, modes: Modes): Boolean {
         val zoneId = modes.homeZone ?: zone()
-        val lastUsed = store.lastExtraTimeAt(rule.packageName)?.atZone(zoneId)?.toLocalDate()
-        return rule.extraTimeEnabled && canRequestExtraTime(lastUsed, now.atZone(zoneId).toLocalDate(), modes.strict)
+        val lastUsed = store.lastExtraTimeAt(rule.packageName)?.let { quotaDate(it, zoneId) }
+        return rule.extraTimeEnabled && canRequestExtraTime(lastUsed, quotaDate(now, zoneId), modes.strict)
     }
 }

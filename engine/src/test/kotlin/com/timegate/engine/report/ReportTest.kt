@@ -98,8 +98,8 @@ class ReportTest {
     @Test
     fun `a session that runs into today is clipped at the start of today`() {
         val report = week(
-            local(DAY, 0, 30),
-            session(local(DAY.minusDays(1), 23), local(DAY, 1)) // 23:00 to 00:00 counts
+            local(DAY, 7, 30),
+            session(local(DAY, 6), local(DAY, 8)) // 06:00 to 07:00 counts, the day starts at 07:00
         )
         assertEquals(mins(60), report.total)
     }
@@ -108,7 +108,7 @@ class ReportTest {
     fun `a session that crosses the start of the week is split between the two weeks`() {
         val report = week(
             local(DAY, 12),
-            session(local(DAY.minusDays(8), 23), local(DAY.minusDays(7), 1))
+            session(local(DAY.minusDays(7), 6), local(DAY.minusDays(7), 8))
         )
         assertEquals(mins(60), report.total)
         assertEquals(mins(60), report.previousTotal)
@@ -117,8 +117,8 @@ class ReportTest {
     @Test
     fun `a running session counts up to now, clipped at the start of today`() {
         val report = week(
-            local(DAY, 0, 30),
-            session(local(DAY.minusDays(1), 22), null)
+            local(DAY, 7, 30),
+            session(local(DAY, 5), null)
         )
         assertEquals(mins(120), report.total)
         assertEquals(listOf(AppTime(PKG, mins(120))), report.topApps)
@@ -128,8 +128,8 @@ class ReportTest {
     fun `sessions that only touch the range edges add nothing to that range`() {
         val report = week(
             local(DAY, 12),
-            session(local(DAY.minusDays(8), 22), local(DAY.minusDays(7), 0)), // ends exactly at week start
-            session(local(DAY, 0), local(DAY, 1)) // starts exactly at today
+            session(local(DAY.minusDays(7), 5), local(DAY.minusDays(7), 7)), // ends exactly at week start
+            session(local(DAY, 7), local(DAY, 8)) // starts exactly at today
         )
         assertEquals(Duration.ZERO, report.total)
         assertEquals(mins(120), report.previousTotal)

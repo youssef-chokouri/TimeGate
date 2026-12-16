@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.timegate.app.R
 import com.timegate.app.feature.common.AppIcon
 import com.timegate.app.feature.common.BarChart
+import com.timegate.app.feature.common.HOUR_LABELS
 import com.timegate.app.feature.common.Overview
 import com.timegate.app.feature.common.OverviewViewModel
 import com.timegate.app.feature.common.Timeline
@@ -85,9 +86,9 @@ fun AppDetailScreen(viewModel: OverviewViewModel, onBack: () -> Unit, onEdit: (S
                 Text(stringResource(R.string.chart_hours), style = MaterialTheme.typography.titleMedium)
                 BarChart(
                     data.hourly(packageName),
-                    listOf("00", "06", "12", "18", "24"),
+                    HOUR_LABELS,
                     stringResource(R.string.chart_hours),
-                    highlight = data.now.atZone(data.zone).hour
+                    highlight = data.hourBar
                 )
             }
         }

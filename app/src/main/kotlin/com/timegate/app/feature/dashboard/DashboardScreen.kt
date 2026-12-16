@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.timegate.app.R
 import com.timegate.app.feature.common.AppIcon
 import com.timegate.app.feature.common.BarChart
+import com.timegate.app.feature.common.HOUR_LABELS
 import com.timegate.app.feature.common.Overview
 import com.timegate.app.feature.common.OverviewViewModel
 import com.timegate.app.feature.common.WEEK
@@ -102,9 +103,9 @@ private fun LazyListScope.todaySummary(data: Overview, onApp: (String) -> Unit) 
             Text(stringResource(R.string.chart_hours), style = MaterialTheme.typography.titleMedium)
             BarChart(
                 values = data.hourly(),
-                labels = listOf("00", "06", "12", "18", "24"),
+                labels = HOUR_LABELS,
                 description = stringResource(R.string.chart_hours),
-                highlight = data.now.atZone(data.zone).hour
+                highlight = data.hourBar
             )
         }
     }

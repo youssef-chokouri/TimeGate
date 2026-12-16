@@ -8,7 +8,6 @@ import com.timegate.engine.model.GroupLimit
 import com.timegate.engine.time.Interval
 import com.timegate.engine.time.MINUTES_PER_DAY
 import com.timegate.engine.time.expandGates
-import com.timegate.engine.time.quotaDay
 import com.timegate.engine.time.union
 import java.time.DayOfWeek
 import java.time.Duration
@@ -79,8 +78,8 @@ fun scheduledFocusEnd(modes: Modes, now: Instant, zone: ZoneId): Instant? =
 private fun focusEnd(modes: Modes, now: Instant, zone: ZoneId): Instant? {
     if (modes.breakUntil != null && now < modes.breakUntil) return null
     val manual = modes.focusOn && (modes.focusUntil == null || now < modes.focusUntil)
-    // Focus with an end time runs to that time, even past midnight. Without one it ends with the local day.
-    val manualEnd = modes.focusUntil ?: quotaDay(now.atZone(zone).toLocalDate(), zone).end
+    // Focus with an end time runs to that time, even past midnight. Without one it ends at local midnight.
+    val manualEnd = modes.focusUntil ?: now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
     return scheduledFocusEnd(modes, now, zone) ?: manualEnd.takeIf { manual }
 }
 

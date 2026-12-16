@@ -4,6 +4,7 @@ import android.content.Context
 import com.timegate.engine.report.retentionCutoffs
 import com.timegate.engine.report.weekReport
 import com.timegate.engine.report.weeklyReportDue
+import com.timegate.engine.time.quotaDate
 import com.timegate.engine.time.quotaDay
 import com.timegate.platform.R
 import com.timegate.platform.TimeGateHost
@@ -36,7 +37,7 @@ internal suspend fun housekeeping(context: Context) {
     }
 
     if (settings.weeklyReport && weeklyReportDue(settings.reportShownAt, now, zone)) {
-        val today = now.atZone(zone).toLocalDate()
+        val today = quotaDate(now, zone)
         val from = quotaDay(today.minusDays(DAYS_IN_REPORT), zone).start
         val report = weekReport(today, host.statsRepository.stats(from, now).sessions, zone, now)
         // Nothing to tell in the first week.

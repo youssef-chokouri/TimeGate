@@ -67,7 +67,7 @@
     <string name="help_open_state">Open</string>
     <string name="help_closed_state">Closed</string>
     <string name="help_limit_title">Daily limit</string>
-    <string name="help_limit_body">The time an app may be used each day. Example: 1 h of YouTube a day. When it is used up, the app is blocked until midnight. Set it on the app\'s page: Apps, tap the app, Edit rules.</string>
+    <string name="help_limit_body">The time an app may be used each day. Example: 1 h of YouTube a day. When it is used up, the app is blocked until the next day starts at 07:00. Days run from 07:00 to 07:00, so late night use counts for the same day. Set it on the app\'s page: Apps, tap the app, Edit rules.</string>
     <string name="help_open_title">Open Gate</string>
     <string name="help_open_body">A time window when the app is free. Time inside it does not count toward the daily limit, and the app opens even when the limit is used up. Example: Instagram free from 19:00 to 20:00. You can also cap the time inside the gate.</string>
     <string name="help_closed_title">Closed Gate</string>
@@ -94,7 +94,7 @@
     <string name="help_lang_ar">العربية</string>
     <string name="help_subtitle_ar">اضغط على بطاقة لقراءة المزيد.</string>
     <string name="help_limit_title_ar">الحد اليومي</string>
-    <string name="help_limit_body_ar">الوقت المسموح لاستعمال التطبيق كل يوم. مثال: ساعة واحدة من يوتيوب في اليوم. عندما ينتهي الوقت، يُحظر التطبيق حتى منتصف الليل. اضبطه من صفحة التطبيق: Apps، ثم اضغط على التطبيق، ثم Edit rules.</string>
+    <string name="help_limit_body_ar">الوقت المسموح لاستعمال التطبيق كل يوم. مثال: ساعة واحدة من يوتيوب في اليوم. عندما ينتهي الوقت، يُحظر التطبيق حتى يبدأ اليوم التالي عند 07:00. اليوم يمتد من 07:00 إلى 07:00، فالاستعمال في آخر الليل يُحسب لنفس اليوم. اضبطه من صفحة التطبيق: Apps، ثم اضغط على التطبيق، ثم Edit rules.</string>
     <string name="help_open_title_ar">البوابة المفتوحة (Open Gate)</string>
     <string name="help_open_body_ar">فترة زمنية يكون فيها التطبيق حرًّا. الوقت داخلها لا يُحسب من الحد اليومي، والتطبيق يفتح حتى لو انتهى الحد. مثال: إنستغرام حر من 19:00 إلى 20:00. يمكنك أيضًا تحديد أقصى وقت داخل البوابة.</string>
     <string name="help_closed_title_ar">البوابة المغلقة (Closed Gate)</string>

@@ -46,9 +46,9 @@ class DailyTotalsTest {
     }
 
     @Test
-    fun `launches count only sessions that start inside the local day`() {
+    fun `launches count only sessions that start inside the quota day`() {
         val sessions = listOf(
-            session(local(DAY, 23, 30), local(NEXT_DAY, 0, 30)),
+            session(local(NEXT_DAY, 6, 30), local(NEXT_DAY, 7, 30)),
             session(local(NEXT_DAY, 10), local(NEXT_DAY, 10, 10))
         )
         val now = local(NEXT_DAY, 12)

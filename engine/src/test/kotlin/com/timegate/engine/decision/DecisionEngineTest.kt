@@ -4,6 +4,7 @@ import com.timegate.engine.DAY
 import com.timegate.engine.NEXT_DAY
 import com.timegate.engine.OPEN_EVENING
 import com.timegate.engine.PARIS
+import com.timegate.engine.calendarDay
 import com.timegate.engine.closedGate
 import com.timegate.engine.local
 import com.timegate.engine.mins
@@ -16,7 +17,6 @@ import com.timegate.engine.rule
 import com.timegate.engine.session
 import com.timegate.engine.time.Interval
 import com.timegate.engine.time.expandGates
-import com.timegate.engine.time.quotaDay
 import com.timegate.engine.validate.GateIssue
 import com.timegate.engine.validate.validate
 import java.time.DayOfWeek
@@ -42,11 +42,11 @@ class DecisionEngineTest {
     }
 
     @Test
-    fun `Q7 quota exhausted when gate closes blocks until next midnight with nextOpen tomorrow`() {
+    fun `Q7 quota exhausted when gate closes blocks until the next 07-00 day start with nextOpen tomorrow`() {
         val sessions = listOf(session(local(DAY, 10), local(DAY, 11)), session(local(DAY, 19, 5), local(DAY, 20)))
         val d = assertIs<Decision.Block>(decide(rule(), sessions, local(DAY, 20)))
         assertEquals(BlockReason.QUOTA_REACHED, d.reason)
-        assertEquals(local(NEXT_DAY, 0), d.until)
+        assertEquals(local(NEXT_DAY, 7), d.until)
         assertEquals(local(NEXT_DAY, 19), d.nextOpen)
     }
 
@@ -69,7 +69,7 @@ class DecisionEngineTest {
     }
 
     @Test
-    fun `Q14 quota exhausted on day D is lifted inside an overnight gate, and the new day starts fresh`() {
+    fun `Q14 quota exhausted on day D is lifted inside an overnight gate, and the new day starts fresh at 07-00`() {
         val overnight = rule(gates = listOf(openGate(1, minuteOfDay(23), minuteOfDay(1))))
         val sessions = listOf(session(local(DAY, 10), local(DAY, 11)))
 
@@ -82,10 +82,14 @@ class DecisionEngineTest {
         assertEquals(local(NEXT_DAY, 1), inGate.validUntil)
         assertEquals(local(NEXT_DAY, 0, 55), inGate.warnAt)
 
-        // Gate over, new quota day: 0 counted, so 60 min from 01:00 runs out at 02:00.
-        val fresh = assertIs<Decision.Allow>(decide(overnight, sessions, local(NEXT_DAY, 1)))
+        // Gate over at 01:00, but the quota day of D runs to 07:00.
+        val after = assertIs<Decision.Block>(decide(overnight, sessions, local(NEXT_DAY, 1)))
+        assertEquals(local(NEXT_DAY, 7), after.until)
+
+        // New quota day: 0 counted, so 60 min from 07:00 runs out at 08:00.
+        val fresh = assertIs<Decision.Allow>(decide(overnight, sessions, local(NEXT_DAY, 7)))
         assertEquals(false, fresh.inOpenGate)
-        assertEquals(local(NEXT_DAY, 2), fresh.validUntil)
+        assertEquals(local(NEXT_DAY, 8), fresh.validUntil)
     }
 
     @Test
@@ -176,10 +180,10 @@ class DecisionEngineTest {
 
         assertIs<Decision.Allow>(decide(r, emptyList(), local(NEXT_DAY, 8)))
 
-        // No limit and no gates: the decision can still only change at local midnight.
+        // No limit and no gates: the decision can still only change when the quota day ends at 07:00.
         val noGates = rule(limit = null, gates = emptyList())
         val free = assertIs<Decision.Allow>(decide(noGates, emptyList(), local(DAY, 12)))
-        assertEquals(local(NEXT_DAY, 0), free.validUntil)
+        assertEquals(local(NEXT_DAY, 7), free.validUntil)
     }
 
     @Test
@@ -226,7 +230,7 @@ class DecisionEngineTest {
         assertEquals(Duration.ZERO, u.counted)
         assertEquals(mins(30), u.inOpenGate)
 
-        val instance = expandGates(r.gates, quotaDay(DAY, PARIS), PARIS).single().interval
+        val instance = expandGates(r.gates, calendarDay(DAY), PARIS).single().interval
         assertEquals(Interval(local(DAY, 0), local(NEXT_DAY, 0)), instance)
 
         val d = assertIs<Decision.Allow>(decide(r, sessions, now))

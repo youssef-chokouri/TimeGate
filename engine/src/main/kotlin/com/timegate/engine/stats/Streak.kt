@@ -5,6 +5,7 @@ import com.timegate.engine.model.GroupLimit
 import com.timegate.engine.model.UsageSession
 import com.timegate.engine.quota.groupCounted
 import com.timegate.engine.quota.usageOn
+import com.timegate.engine.time.quotaDate
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -27,7 +28,7 @@ fun streak(
 ): Int? {
     if (groups.isEmpty() && rules.none { it.dailyLimit != null }) return null
     // No sessions: no day is on or after "tomorrow", so the streak is 0.
-    val first = sessions.minOfOrNull { it.start }?.atZone(zone)?.toLocalDate() ?: today.plusDays(1)
+    val first = sessions.minOfOrNull { it.start }?.let { quotaDate(it, zone) } ?: today.plusDays(1)
     val byPackage = sessions.groupBy { it.packageName }
 
     fun good(day: LocalDate): Boolean {

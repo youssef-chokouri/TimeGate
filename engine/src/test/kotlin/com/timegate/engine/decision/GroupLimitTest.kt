@@ -144,9 +144,9 @@ class GroupLimitTest {
     }
 
     @Test
-    fun `C2 after the last open gate the block lifts at midnight and the next open gate is tomorrow`() {
+    fun `C2 after the last open gate the block lifts at the 07-00 day start and the next open gate is tomorrow`() {
         assertEquals(
-            Decision.Block(BlockReason.GROUP_LIMIT_REACHED, until = local(NEXT_DAY, 0), nextOpen = local(NEXT_DAY, 19)),
+            Decision.Block(BlockReason.GROUP_LIMIT_REACHED, until = local(NEXT_DAY, 7), nextOpen = local(NEXT_DAY, 19)),
             decide(sharedLeft = Duration.ZERO, at = local(DAY, 21))
         )
     }

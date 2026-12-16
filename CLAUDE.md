@@ -50,7 +50,7 @@ Packages `com.timegate.<module>.<area>`; app features under `com.timegate.app.fe
 - Closed Gate blocks regardless of quota.
 - Intervals are half-open `[start, end)`. `end <= start` in gate minutes means it crosses midnight; `1440` = end of day.
   Days mask = day the gate starts.
-- Quota day = local day in the current zone (23 h / 25 h on DST).
+- Quota day = 07:00 to 07:00 local time in the current zone (23 h / 25 h on DST); `quotaDate(now, zone)` names it.
 - Same-type gates must not overlap (rejected by validator).
 - Time inside a Closed Gate never uses quota.
 - Cap reached = blocked until the gate ends.

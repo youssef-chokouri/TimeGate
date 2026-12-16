@@ -75,14 +75,14 @@ class DstRegressionTest {
     }
 
     @Test
-    fun `retention cutoff is the start of the local day, also when that day has a DST change`() {
+    fun `retention cutoff is the 07-00 start of the quota day, also when that day has a DST change`() {
         // 12 April minus 14 days is 29 March (spring change); 8 November minus 14 days is 25 October (autumn change).
         assertEquals(
-            local(SPRING, 0),
+            local(SPRING, 7),
             retentionCutoffs(14, local(LocalDate.of(2026, 4, 12), 10), PARIS).eventsBefore
         )
         assertEquals(
-            local(FALL, 0),
+            local(FALL, 7),
             retentionCutoffs(14, local(LocalDate.of(2026, 11, 8), 10), PARIS).eventsBefore
         )
     }

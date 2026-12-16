@@ -6,6 +6,7 @@ import com.timegate.app.feature.common.AppCatalog
 import com.timegate.data.StatsRepository
 import com.timegate.engine.report.WeekReport
 import com.timegate.engine.report.weekReport
+import com.timegate.engine.time.quotaDate
 import com.timegate.engine.time.quotaDay
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -39,7 +40,7 @@ class ReportViewModel @Inject constructor(
     private suspend fun load(): ReportUiState {
         val now = clock.instant()
         val zone = ZoneId.systemDefault()
-        val today = now.atZone(zone).toLocalDate()
+        val today = quotaDate(now, zone)
         val weekStart = quotaDay(today.minusDays(DAYS), zone).start
         val sessions = stats.stats(quotaDay(today.minusDays(DAYS * 2), zone).start, now).sessions
         val blocks = stats.stats(weekStart, quotaDay(today, zone).start).blocks

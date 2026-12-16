@@ -11,6 +11,7 @@ import com.timegate.engine.time.closedTime
 import com.timegate.engine.time.expandGates
 import com.timegate.engine.time.intersect
 import com.timegate.engine.time.openTime
+import com.timegate.engine.time.quotaDate
 import com.timegate.engine.time.quotaDay
 import com.timegate.engine.time.total
 import java.time.Duration
@@ -87,7 +88,7 @@ private class Evaluation(
     }
 
     private fun outsideGates(): Decision {
-        val today = now.atZone(zone).toLocalDate()
+        val today = quotaDate(now, zone)
         val midnight = quotaDay(today, zone).end
         val nextOpen = open.firstOrNull { it.start > now }?.start
         val nextClosed = closed.firstOrNull { it.start > now }?.start

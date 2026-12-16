@@ -1,5 +1,6 @@
 package com.timegate.engine.report
 
+import com.timegate.engine.time.quotaDate
 import com.timegate.engine.time.quotaDay
 import java.time.Instant
 import java.time.LocalDate
@@ -19,7 +20,7 @@ data class Cutoffs(val eventsBefore: Instant, val dailyBefore: LocalDate)
  * Daily totals are tiny and are kept for at least 365 days.
  */
 fun retentionCutoffs(days: Int, now: Instant, zone: ZoneId): Cutoffs {
-    val today = now.atZone(zone).toLocalDate()
+    val today = quotaDate(now, zone)
     return Cutoffs(
         eventsBefore = quotaDay(today.minusDays(days.toLong()), zone).start,
         dailyBefore = today.minusDays(maxOf(days, MIN_DAILY_DAYS).toLong())

@@ -15,6 +15,7 @@ import com.timegate.engine.quota.dailyTotals
 import com.timegate.engine.report.topApps
 import com.timegate.engine.stats.STREAK_WINDOW_DAYS
 import com.timegate.engine.stats.streak
+import com.timegate.engine.time.quotaDate
 import com.timegate.engine.time.quotaDay
 import com.timegate.platform.R
 import com.timegate.platform.TimeGateHost
@@ -64,7 +65,7 @@ object Surfaces {
     private suspend fun todaySummary(context: Context, host: TimeGateHost): Summary {
         val now = host.clock.instant()
         val zone = ZoneId.systemDefault()
-        val date = now.atZone(zone).toLocalDate()
+        val date = quotaDate(now, zone)
         val day = quotaDay(date, zone)
         val rules = host.enforcementStore.rules()
         val totals = dailyTotals(date, host.statsRepository.stats(day.start, day.end).sessions, rules, zone, now)

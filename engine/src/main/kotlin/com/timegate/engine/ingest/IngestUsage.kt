@@ -4,6 +4,7 @@ import com.timegate.engine.model.AppRule
 import com.timegate.engine.model.UsageSession
 import com.timegate.engine.quota.DailyTotals
 import com.timegate.engine.quota.dailyTotals
+import com.timegate.engine.time.quotaDate
 import com.timegate.engine.time.quotaDay
 import java.time.Clock
 import java.time.Duration
@@ -78,8 +79,8 @@ class IngestUsage(
     private suspend fun refreshDailyTotals(from: Instant, now: Instant) {
         val zoneId = zone()
         val rules = store.rules()
-        val today = now.atZone(zoneId).toLocalDate()
-        var date = from.atZone(zoneId).toLocalDate()
+        val today = quotaDate(now, zoneId)
+        var date = quotaDate(from, zoneId)
         while (date <= today) {
             val day = quotaDay(date, zoneId)
             val totals = dailyTotals(date, store.sessions(day.start, day.end), rules, zoneId, now)

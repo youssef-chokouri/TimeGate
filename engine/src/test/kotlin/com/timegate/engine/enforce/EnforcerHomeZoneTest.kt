@@ -54,10 +54,10 @@ private fun check(store: EnforcementStore, now: Instant, deviceZone: ZoneId): Ch
 class EnforcerHomeZoneTest {
     @Test
     fun `the home zone decides the quota day when it is set, the device zone does not`() {
-        // Sunday 18:00 in Paris, Monday 01:00 in Tokyo.
-        val now = utc("2026-06-14T16:00:00Z")
+        // Monday 01:00 in Paris (still the quota day of 14 June), Monday 08:00 in Tokyo (quota day of 15 June).
+        val now = utc("2026-06-14T23:00:00Z")
         // 90 min inside the Paris day of 14 June, but only 30 min inside the Tokyo day of 15 June.
-        val sessions = listOf(session(utc("2026-06-14T14:00:00Z"), utc("2026-06-14T15:30:00Z")))
+        val sessions = listOf(session(utc("2026-06-14T21:00:00Z"), utc("2026-06-14T22:30:00Z")))
         val rules = listOf(rule(limit = mins(60), gates = emptyList()))
 
         val withHome = HomeZoneStore(Modes(homeZone = PARIS), rules, sessions)
@@ -92,12 +92,12 @@ class EnforcerHomeZoneTest {
 
     @Test
     fun `the home zone decides the once-a-day extra time`() {
-        // 14 June 14:00Z: Paris 16:00 on 14 June, Tokyo 23:00 on 14 June.
-        // Now 14 June 16:00Z: Paris 18:00 on 14 June, Tokyo 01:00 on 15 June.
-        val now = utc("2026-06-14T16:00:00Z")
-        val lastExtra = utc("2026-06-14T14:00:00Z")
+        // Days start at 07:00. Extra time at 21:00Z: Paris 23:00 (day of 14 June), Tokyo 06:00 (still 14 June).
+        // Now 23:00Z: Paris 01:00 (still 14 June), Tokyo 08:00 (day of 15 June).
+        val now = utc("2026-06-14T23:00:00Z")
+        val lastExtra = utc("2026-06-14T21:00:00Z")
         // 120 min in the Paris day and 60 min in the Tokyo day, both above the 30 min limit.
-        val sessions = listOf(session(utc("2026-06-14T14:00:00Z"), utc("2026-06-14T16:00:00Z")))
+        val sessions = listOf(session(utc("2026-06-14T21:00:00Z"), utc("2026-06-14T23:00:00Z")))
         val rules = listOf(rule(limit = mins(30), gates = emptyList()))
 
         val withHome = HomeZoneStore(Modes(homeZone = PARIS), rules, sessions, lastExtra)

@@ -70,8 +70,8 @@ class QuotaCalculatorTest {
     }
 
     @Test
-    fun `Q10 session split at midnight counts 30 min on each day`() {
-        val s = listOf(session(local(DAY, 23, 30), local(NEXT_DAY, 0, 30)))
+    fun `Q10 session split at the 07-00 day start counts 30 min on each day`() {
+        val s = listOf(session(local(NEXT_DAY, 6, 30), local(NEXT_DAY, 7, 30)))
         val now = local(NEXT_DAY, 12)
         assertEquals(mins(30), usage(s, now, DAY).counted)
         assertEquals(mins(30), usage(s, now, NEXT_DAY).counted)
@@ -81,7 +81,8 @@ class QuotaCalculatorTest {
     fun `Q11 overnight gate session after midnight is not counted`() {
         val overnight = rule(gates = listOf(openGate(1, minuteOfDay(23), minuteOfDay(1))))
         val s = listOf(session(local(NEXT_DAY, 0, 10), local(NEXT_DAY, 0, 40)))
-        val u = usage(s, now = local(NEXT_DAY, 1), date = NEXT_DAY, r = overnight)
+        // 00:10 is before 07:00, so it is still the quota day that started on DAY.
+        val u = usage(s, now = local(NEXT_DAY, 1), date = DAY, r = overnight)
         assertEquals(Duration.ZERO, u.counted)
         assertEquals(mins(30), u.inOpenGate)
     }
@@ -92,7 +93,7 @@ class QuotaCalculatorTest {
         val saturday = DAY.plusDays(5)
         val fridayOnly = rule(gates = listOf(openGate(1, minuteOfDay(23), minuteOfDay(1), setOf(DayOfWeek.FRIDAY))))
         val s = listOf(session(local(saturday, 0, 30), local(saturday, 1, 0)))
-        val u = usage(s, now = local(saturday, 2), date = saturday, r = fridayOnly)
+        val u = usage(s, now = local(saturday, 2), date = friday, r = fridayOnly)
         assertEquals(Duration.ZERO, u.counted)
         assertEquals(mins(30), u.inOpenGate)
         assertEquals(DayOfWeek.FRIDAY, friday.dayOfWeek)
@@ -103,27 +104,29 @@ class QuotaCalculatorTest {
         val friday = DAY.plusDays(4)
         val fridayOnly = rule(gates = listOf(openGate(1, minuteOfDay(23), minuteOfDay(1), setOf(DayOfWeek.FRIDAY))))
         val s = listOf(session(local(friday, 0, 30), local(friday, 1, 0)))
-        val u = usage(s, now = local(friday, 2), date = friday, r = fridayOnly)
+        val u = usage(s, now = local(friday, 2), date = friday.minusDays(1), r = fridayOnly)
         assertEquals(mins(30), u.counted)
         assertEquals(Duration.ZERO, u.inOpenGate)
     }
 
     @Test
-    fun `Q23 DST fall-back day session 00-00 to 24-00 totals 25 h`() {
-        val fallDay = LocalDate.of(2026, 10, 25)
-        val s = listOf(session(local(fallDay, 0), local(fallDay.plusDays(1), 0)))
-        val u = usage(s, now = local(fallDay.plusDays(1), 12), date = fallDay)
+    fun `Q23 DST fall-back quota day session 07-00 to 07-00 totals 25 h`() {
+        // The clocks go back in the night of 24 to 25 October, inside the quota day of the 24th.
+        val day = LocalDate.of(2026, 10, 24)
+        val s = listOf(session(local(day, 7), local(day.plusDays(1), 7)))
+        val u = usage(s, now = local(day.plusDays(1), 12), date = day)
         assertEquals(Duration.ofHours(25), u.total)
-        assertEquals(Duration.ofHours(25), quotaDay(fallDay, PARIS).duration)
+        assertEquals(Duration.ofHours(25), quotaDay(day, PARIS).duration)
         assertEquals(Duration.ofHours(1), u.inOpenGate)
         assertEquals(Duration.ofHours(24), u.counted)
     }
 
     @Test
     fun `Q24 timezone change recomputes today in the new zone without double counting`() {
-        // UTC session 02:00-06:00 on 2026-06-02: 02-04 falls on NY 06-01, 04-06 on NY 06-02.
-        val s = listOf(session(utc("2026-06-02T02:00:00Z"), utc("2026-06-02T06:00:00Z")))
-        val now = utc("2026-06-02T12:00:00Z")
+        // UTC 09:00-13:00 on 2026-06-02 is NY 05:00-09:00: 05-07 is the NY quota day of 06-01, 07-09 of 06-02.
+        // In Paris it is 11:00-15:00, all on 06-02.
+        val s = listOf(session(utc("2026-06-02T09:00:00Z"), utc("2026-06-02T13:00:00Z")))
+        val now = utc("2026-06-02T18:00:00Z")
         val jun1 = LocalDate.of(2026, 6, 1)
         val jun2 = LocalDate.of(2026, 6, 2)
 

@@ -160,7 +160,7 @@ class EnforcerTest {
     }
 
     @Test
-    fun `Q7 quota exhausted when the open gate closes blocks until next midnight`() = blocking {
+    fun `Q7 quota exhausted when the open gate closes blocks until the next 07-00 day start`() = blocking {
         val store = FakeStore(listOf(rule()))
         store.stored += session(local(DAY, 10), local(DAY, 11))
         store.stored += session(local(DAY, 19, 5), local(DAY, 20))
@@ -170,12 +170,12 @@ class EnforcerTest {
                 blocked = listOf(
                     BlockedApp(
                         PKG,
-                        Decision.Block(BlockReason.QUOTA_REACHED, local(NEXT_DAY, 0), local(NEXT_DAY, 19)),
+                        Decision.Block(BlockReason.QUOTA_REACHED, local(NEXT_DAY, 7), local(NEXT_DAY, 19)),
                         canAddTime = true
                     )
                 ),
                 warnings = emptyList(),
-                nextCheckAt = local(NEXT_DAY, 0)
+                nextCheckAt = local(NEXT_DAY, 7)
             ),
             result
         )
@@ -258,7 +258,7 @@ class EnforcerTest {
     fun `nextCheckAt falls back to validUntil when no warning is coming`() = blocking {
         val store = FakeStore(listOf(rule(limit = null, gates = emptyList())))
         val result = newEnforcer(store, MutableClock(local(DAY, 10))).check(PKG, emptySet())
-        assertEquals(CheckResult(emptyList(), emptyList(), local(NEXT_DAY, 0)), result)
+        assertEquals(CheckResult(emptyList(), emptyList(), local(NEXT_DAY, 7)), result)
     }
 
     @Test
@@ -328,17 +328,17 @@ class EnforcerTest {
     }
 
     @Test
-    fun `Q34 extra time can be requested once per local day and the day changes at local midnight`() = blocking {
+    fun `Q34 extra time can be requested once per quota day and the day changes at 07-00`() = blocking {
         val store = FakeStore(listOf(rule()))
-        val clock = MutableClock(local(DAY, 23, 50))
+        val clock = MutableClock(local(NEXT_DAY, 6, 50))
         val enforcer = newEnforcer(store, clock)
 
         assertTrue(enforcer.addExtraTime(PKG, mins(1)))
-        clock.now = local(DAY, 23, 59)
+        clock.now = local(NEXT_DAY, 6, 59)
         assertFalse(enforcer.addExtraTime(PKG, mins(10)))
         assertEquals(1, store.logged.count { it.action == EnforcementAction.EXTEND })
 
-        clock.now = local(NEXT_DAY, 0, 1)
+        clock.now = local(NEXT_DAY, 7, 1)
         assertTrue(enforcer.addExtraTime(PKG, mins(10)))
     }
 
