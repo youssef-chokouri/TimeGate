@@ -27,7 +27,7 @@ class EnforcementData(
             focusWindows = focus.schedules().first().map { it.window },
             breakUntil = current.breakUntil,
             bedtime = current.bedtime,
-            group = current.group(),
+            groups = current.groupLimits(),
             pauseApps = current.pauseApps,
             messagesOnly = if (current.instaMessagesOnly) setOf(INSTAGRAM) else emptySet(),
             // A zone set by hand could restart the day, so strict mode keeps the old one.

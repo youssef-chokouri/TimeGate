@@ -13,7 +13,7 @@ import java.time.ZoneId
 const val STREAK_WINDOW_DAYS = 90L
 
 /**
- * Good days in a row before [today]: every app stayed under its daily limit and the group under its own.
+ * Good days in a row before [today]: every app stayed under its daily limit and every group under its own.
  * Reaching a limit breaks the streak. Days before the first session do not count. Null if there is no limit.
  */
 @Suppress("LongParameterList") // plain inputs of one pure calculation
@@ -21,11 +21,11 @@ fun streak(
     today: LocalDate,
     sessions: List<UsageSession>,
     rules: List<AppRule>,
-    group: GroupLimit?,
+    groups: List<GroupLimit>,
     zone: ZoneId,
     now: Instant
 ): Int? {
-    if (group == null && rules.none { it.dailyLimit != null }) return null
+    if (groups.isEmpty() && rules.none { it.dailyLimit != null }) return null
     // No sessions: no day is on or after "tomorrow", so the streak is 0.
     val first = sessions.minOfOrNull { it.start }?.atZone(zone)?.toLocalDate() ?: today.plusDays(1)
     val byPackage = sessions.groupBy { it.packageName }
@@ -36,7 +36,7 @@ fun streak(
             rule.dailyLimit == null || usageOn(day, own, rule, zone, now).counted < rule.dailyLimit
         }
         return underOwn &&
-            (group == null || groupCounted(day, group, rules, sessions, zone, now) < group.limit)
+            groups.all { groupCounted(day, it, rules, sessions, zone, now) < it.limit }
     }
     return generateSequence(today.minusDays(1)) { it.minusDays(1) }
         .takeWhile { it >= first && good(it) }

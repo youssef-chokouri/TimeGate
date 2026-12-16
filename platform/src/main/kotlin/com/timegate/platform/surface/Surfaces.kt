@@ -78,16 +78,16 @@ object Surfaces {
         }
         val from = quotaDay(date.minusDays(STREAK_WINDOW_DAYS), zone).start
         val history = host.statsRepository.stats(from, day.end).sessions
-        val group = host.settingsStore.settings.first().group()
-        val days = streak(date, history, rules, group, zone, now)?.takeIf { it > 0 }
+        val groups = host.settingsStore.settings.first().groupLimits()
+        val days = streak(date, history, rules, groups, zone, now)?.takeIf { it > 0 }
         val good = days?.let { context.resources.getQuantityString(R.plurals.widget_streak, it, it) }
         val title = context.getString(R.string.widget_today, context.duration(total))
-        // Two budgets can run out: the apps' own daily limits added up, and the shared group limit. Show the tighter.
+        // Budgets that can run out: the apps' own daily limits added up, and each group limit. Show the tightest.
         val limited = rules.filter { it.dailyLimit != null }.map { it.packageName }.toSet()
         val limits = rules.mapNotNull { it.dailyLimit }.fold(Duration.ZERO, Duration::plus)
         val own = limits.takeIf { !it.isZero }?.let { it to totals.filter { t -> t.packageName in limited }.counted() }
-        val shared = group?.let { it.limit to totals.filter { total -> total.packageName in it.apps }.counted() }
-        val tightest = listOfNotNull(own, shared).minByOrNull { (cap, used) -> cap - used }
+        val shared = groups.map { it.limit to totals.filter { total -> total.packageName in it.apps }.counted() }
+        val tightest = (listOfNotNull(own) + shared).minByOrNull { (cap, used) -> cap - used }
         val progress = tightest?.let { (cap, used) -> (used.toMillis() * PERCENT / cap.toMillis()).toInt() }
             ?.coerceIn(0, PERCENT)
         val left = tightest?.let { (cap, used) ->

@@ -56,11 +56,14 @@ class EnforcementDataTest : DatabaseTest() {
     fun `C8 modes carry the group limit and the pause apps from the settings`() = blocking {
         val settings = newSettings()
         settings.update {
-            Settings(groupApps = setOf(PKG, OTHER_PKG), groupLimit = mins(60), pauseApps = setOf(PKG))
+            Settings(
+                groups = listOf(AppGroup("Social", setOf(PKG, OTHER_PKG), mins(60)), AppGroup("No limit", setOf("x"))),
+                pauseApps = setOf(PKG)
+            )
         }
         val modes = enforcementData(settings, local(DAY, 10)).modes()
 
-        assertEquals(GroupLimit(setOf(PKG, OTHER_PKG), mins(60)), modes.group)
+        assertEquals(listOf(GroupLimit(setOf(PKG, OTHER_PKG), mins(60))), modes.groups)
         assertEquals(setOf(PKG), modes.pauseApps)
     }
 

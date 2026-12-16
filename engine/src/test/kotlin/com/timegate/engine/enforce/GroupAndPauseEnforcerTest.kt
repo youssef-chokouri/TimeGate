@@ -57,7 +57,24 @@ private fun enforcer(store: GroupStore, clock: FixedClock) =
 private fun runSuspend(block: suspend () -> Unit) = runBlocking { block() }
 
 class GroupAndPauseEnforcerTest {
-    private val group = Modes(group = GroupLimit(setOf(PKG, OTHER_PKG), mins(60)))
+    private val group = Modes(groups = listOf(GroupLimit(setOf(PKG, OTHER_PKG), mins(60))))
+
+    @Test
+    fun `C3 with two groups, a used-up group blocks its own members only`() = runSuspend {
+        val third = "com.test.third"
+        val modes = Modes(
+            groups = listOf(GroupLimit(setOf(PKG, OTHER_PKG), mins(60)), GroupLimit(setOf(third), mins(60)))
+        )
+        val others = mutableListOf(session(local(DAY, 10), local(DAY, 11), OTHER_PKG))
+        val store = GroupStore(modes, emptyList(), others)
+        val clock = FixedClock(local(DAY, 11))
+
+        assertEquals(
+            BlockReason.GROUP_LIMIT_REACHED,
+            enforcer(store, clock).check(PKG, emptySet()).blocked.single().block.reason
+        )
+        assertTrue(enforcer(store, clock).check(third, emptySet()).blocked.isEmpty())
+    }
 
     @Test
     fun `C3 a group member without a rule is blocked when the others used up the group time`() = runSuspend {

@@ -6,6 +6,7 @@ import com.timegate.engine.decision.EXTRA_TIME_OPTIONS
 import com.timegate.engine.decision.canRequestExtraTime
 import com.timegate.engine.decision.evaluate
 import com.timegate.engine.mode.Modes
+import com.timegate.engine.mode.groupOf
 import com.timegate.engine.mode.nextPauseChange
 import com.timegate.engine.mode.pauseFor
 import com.timegate.engine.model.AppRule
@@ -120,7 +121,7 @@ class Enforcer(
             val warnings = mutableListOf<Warning>()
             val nextChecks = mutableListOf<Instant>()
             for (packageName in (listOfNotNull(shown) + running).distinct()) {
-                val inGroup = modes.group?.apps?.contains(packageName) == true
+                val inGroup = modes.groupOf(packageName) != null
                 // A group member needs no rule of its own to be limited.
                 val rule = rules[packageName] ?: AppRule(packageName).takeIf { inGroup }
                 if (rule == null && packageName !in modes.focusApps) continue
@@ -159,7 +160,7 @@ class Enforcer(
     private suspend fun decide(packageName: String, rule: AppRule?, context: Context): Decision? = with(context) {
         pauseFor(packageName, rule != null, modes, now, zone) ?: rule?.let {
             val extra = store.extraTime(packageName, today.start, today.end)
-            val shared = sharedLeft(packageName, modes.group, rules.values, sessions, now, zone)
+            val shared = sharedLeft(packageName, modes.groupOf(packageName), rules.values, sessions, now, zone)
             evaluate(it, sessions, now, zone, extra, shared)
         }
     }

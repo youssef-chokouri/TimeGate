@@ -28,8 +28,9 @@ class StreakTest {
     private fun streakOf(
         sessions: List<UsageSession>,
         rules: List<AppRule> = limited,
-        groupLimit: GroupLimit? = null
-    ): Int? = streak(DAY, sessions, rules, groupLimit, PARIS, now)
+        groupLimit: GroupLimit? = null,
+        groups: List<GroupLimit> = listOfNotNull(groupLimit)
+    ): Int? = streak(DAY, sessions, rules, groups, PARIS, now)
 
     private val earliest = DAY.minusDays(3)
 
@@ -106,5 +107,15 @@ class StreakTest {
             day(DAY.minusDays(1), 30)
         )
         assertEquals(3, streakOf(sessions, groupLimit = group))
+    }
+
+    @Test
+    fun `C7 any group at its limit breaks the streak, not only the first one`() {
+        val games = GroupLimit(setOf("com.test.third"), mins(30))
+        val sessions = listOf(
+            day(earliest, 10),
+            day(DAY.minusDays(1), 30, "com.test.third")
+        )
+        assertEquals(0, streakOf(sessions, groups = listOf(group, games)))
     }
 }

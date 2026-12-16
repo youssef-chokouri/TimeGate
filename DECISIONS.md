@@ -82,6 +82,8 @@
 | 2026-12-16 | Home "Right now" and app status. | App status now also checks focus and bedtime (`pauseFor`), so a paused app no longer shows "Free now". | Uses the existing engine rule; no new logic. |
 | 2026-12-16 | App names. | The installed app's name wins over the name saved with the rule. | A rule saved without a name showed the package name. |
 | 2026-12-16 | Help page language. | English and Arabic on the help page only (switch at the top); the rest of the UI stays English. | Asked by the user. Arabic strings use an `_ar` suffix in `values/strings.xml`, not a locale folder, so the switch works without changing the phone language. |
+| 2026-12-16 | Several named groups. | `Settings.groups` (name, apps, optional limit), stored as one DataStore string set; the old single group is read as one unnamed group and its keys are removed on the next write. An app is in at most one group: picking it in another group moves it. Groups without a limit only show time. | Asked by the user. Strict mode still refuses (does not delay) a looser group change, as before: the engine compares the old and new group lists (`isLoosening`). |
+| 2026-12-16 | Groups in backups. | One `group` row per group; the settings row keeps two empty fields where the old group was. Backups from the single-group version restore it as one unnamed group. | Old backups stay readable. |
 
 ## Instagram "Messages only" (2026-12-16)
 - Asked by the user. Feed, Reels and Explore jump to the messages tab; a reel opened from a chat stays, swiping goes back.

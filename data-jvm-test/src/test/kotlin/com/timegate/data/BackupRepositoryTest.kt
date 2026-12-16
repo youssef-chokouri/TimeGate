@@ -250,12 +250,11 @@ class BackupRepositoryTest : DatabaseTest() {
     }
 
     @Test
-    fun `C9 pause apps, group apps and the group limit in minutes survive a backup`() = blocking {
+    fun `C9 pause apps and named groups with their limits survive a backup`() = blocking {
+        val groups = listOf(AppGroup("Social\tmedia", setOf(PKG, OTHER_PKG), mins(90)), AppGroup("Work", setOf("w")))
         val sourceSettings = store("source.preferences_pb")
         seedSource(sourceSettings)
-        sourceSettings.update {
-            it.copy(pauseApps = setOf(PKG), groupApps = setOf(PKG, OTHER_PKG), groupLimit = mins(90))
-        }
+        sourceSettings.update { it.copy(pauseApps = setOf(PKG), groups = groups) }
         val text = BackupRepository(db, sourceSettings).export()
 
         val target = freshDatabase()
@@ -265,8 +264,7 @@ class BackupRepositoryTest : DatabaseTest() {
 
             val restored = targetSettings.settings.first()
             assertEquals(setOf(PKG), restored.pauseApps)
-            assertEquals(setOf(PKG, OTHER_PKG), restored.groupApps)
-            assertEquals(mins(90), restored.groupLimit)
+            assertEquals(listOf(groups[0].copy(name = "Social media"), groups[1]), restored.groups)
         } finally {
             target.close()
         }
@@ -284,19 +282,41 @@ class BackupRepositoryTest : DatabaseTest() {
         val target = freshDatabase()
         val targetSettings = store("target.preferences_pb")
         targetSettings.update {
-            Settings(pauseApps = setOf(OTHER_PKG), groupApps = setOf(OTHER_PKG), groupLimit = mins(30))
+            Settings(pauseApps = setOf(OTHER_PKG), groups = listOf(AppGroup("Kept", setOf(OTHER_PKG), mins(30))))
         }
         try {
             assertTrue(BackupRepository(target, targetSettings).import(oldText))
 
             val restored = targetSettings.settings.first()
             assertEquals(setOf(OTHER_PKG), restored.pauseApps)
-            assertEquals(setOf(OTHER_PKG), restored.groupApps)
-            assertEquals(mins(30), restored.groupLimit)
+            assertEquals(listOf(AppGroup("Kept", setOf(OTHER_PKG), mins(30))), restored.groups)
             assertEquals(BACKUP_BEDTIME, restored.bedtime)
             assertEquals(365, restored.retentionDays)
             assertTrue(restored.ongoingNotification)
             assertFalse(restored.weeklyReport)
+        } finally {
+            target.close()
+        }
+    }
+
+    @Test
+    fun `C9 a backup from the single-group version restores its group as one unnamed group`() = blocking {
+        val sourceSettings = store("source.preferences_pb")
+        seedSource(sourceSettings)
+        // That version wrote the group's apps and minutes in the settings row and had no group rows.
+        val oldText = BackupRepository(db, sourceSettings).export().split('\n').joinToString("\n") { line ->
+            if (!line.startsWith("settings\t")) return@joinToString line
+            val fields = line.split('\t').toMutableList()
+            fields[OLD_SETTINGS_FIELDS + 1] = "$PKG,$OTHER_PKG"
+            fields[OLD_SETTINGS_FIELDS + 2] = "45"
+            fields.joinToString("\t")
+        }
+
+        val target = freshDatabase()
+        val targetSettings = store("target.preferences_pb")
+        try {
+            assertTrue(BackupRepository(target, targetSettings).import(oldText))
+            assertEquals(listOf(AppGroup("", setOf(PKG, OTHER_PKG), mins(45))), targetSettings.settings.first().groups)
         } finally {
             target.close()
         }

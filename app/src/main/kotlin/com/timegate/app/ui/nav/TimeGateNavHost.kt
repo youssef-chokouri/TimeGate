@@ -34,7 +34,10 @@ import com.timegate.app.feature.common.PACKAGE_ARG
 import com.timegate.app.feature.dashboard.DashboardScreen
 import com.timegate.app.feature.focus.FocusScreen
 import com.timegate.app.feature.gateeditor.GateEditorScreen
+import com.timegate.app.feature.group.GROUP_ARG
+import com.timegate.app.feature.group.GroupEditScreen
 import com.timegate.app.feature.group.GroupScreen
+import com.timegate.app.feature.group.NEW_GROUP
 import com.timegate.app.feature.help.HelpScreen
 import com.timegate.app.feature.lock.Locked
 import com.timegate.app.feature.onboarding.AutostartScreen
@@ -60,6 +63,7 @@ private const val EDIT = "edit"
 private const val REPORT = "report"
 private const val GROUP = "group"
 private const val HELP = "help"
+private const val GROUP_EDIT = "group_edit"
 
 /** The bottom bar tabs: route, label, icon. */
 private val TABS = listOf(
@@ -137,7 +141,16 @@ private fun NavGraphBuilder.main(navController: NavHostController) {
     val openApp: (String) -> Unit = { navController.navigate("$DETAIL/$it") }
     composable(DASHBOARD) { DashboardScreen(hiltViewModel(), openApp) }
     composable(APPS) { AppsScreen(hiltViewModel(), openApp) { navController.navigate(GROUP) } }
-    composable(GROUP) { Locked { GroupScreen(hiltViewModel()) { navController.popBackStack() } } }
+    composable(GROUP) {
+        Locked {
+            GroupScreen(hiltViewModel(), { navController.popBackStack() }) { index ->
+                navController.navigate("$GROUP_EDIT/${index ?: NEW_GROUP}")
+            }
+        }
+    }
+    composable("$GROUP_EDIT/{$GROUP_ARG}") {
+        Locked { GroupEditScreen(hiltViewModel()) { navController.popBackStack() } }
+    }
     composable("$DETAIL/{$PACKAGE_ARG}") {
         AppDetailScreen(hiltViewModel(), { navController.popBackStack() }) { navController.navigate("$EDIT/$it") }
     }

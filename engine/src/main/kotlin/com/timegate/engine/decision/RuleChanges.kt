@@ -27,8 +27,15 @@ fun isLoosening(old: AppRule, new: AppRule): Boolean = isHigher(old.dailyLimit, 
     !old.minutes(GateType.CLOSED).isWithin(new.minutes(GateType.CLOSED))
 
 /** True if [new] lets some app be used longer than [old] did. A null group is no group. */
-fun isLoosening(old: GroupLimit?, new: GroupLimit?): Boolean =
-    old != null && (new == null || new.limit > old.limit || !new.apps.containsAll(old.apps))
+fun isLoosening(old: GroupLimit?, new: GroupLimit?): Boolean = isLoosening(listOfNotNull(old), listOfNotNull(new))
+
+/**
+ * True if some app can be used longer under [new] groups than under [old]: an old group is kept only if one new
+ * group holds all its apps under a limit no higher than before.
+ */
+fun isLoosening(old: List<GroupLimit>, new: List<GroupLimit>): Boolean = old.any { before ->
+    new.none { after -> after.apps.containsAll(before.apps) && after.limit <= before.limit }
+}
 
 /** Strict mode: a loosening made at [changedAt] applies at 07:00 on the next local day. */
 fun looseningEffectiveAt(changedAt: Instant, zone: ZoneId): Instant {

@@ -158,3 +158,12 @@ Design: `docs/superpowers/specs/` (redesign design doc). Plan: `docs/superpowers
 - [x] Help page (Settings, Help): one card per feature with an example, English or Arabic switch (Arabic
   right to left). Blocked status shows its end time ("Blocked until 7:00 AM").
 - Installed on the S25 (update, data kept). The owner checks the screens there.
+
+## Phase 13 — Named groups (2026-12-16)
+- [x] Engine: several groups (`Modes.groups`, `groupOf`), loosening across group lists, streak checks every group.
+- [x] Data: named groups in settings, migration of the old single group, groups in backups.
+- [x] UI: Apps, Groups and pause lists the groups (name, app count, time today of the limit) and a New group row;
+  a group page has name, shared limit, today's counted time, its apps with their time, an app picker with
+  search, and delete with a confirm dialog. Pause list moved to switches on the same page. Widget uses the
+  tightest group.
+- Checked by the owner on the S25: works.

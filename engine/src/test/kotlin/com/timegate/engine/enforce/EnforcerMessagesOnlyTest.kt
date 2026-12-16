@@ -96,7 +96,7 @@ class EnforcerMessagesOnlyTest {
             name = "group limit reached",
             modes = Modes(
                 messagesOnly = setOf(PKG),
-                group = GroupLimit(setOf(PKG, OTHER_PKG), mins(60))
+                groups = listOf(GroupLimit(setOf(PKG, OTHER_PKG), mins(60)))
             ),
             rules = listOf(rule()),
             stored = listOf(session(local(DAY, 10), local(DAY, 11), OTHER_PKG)),

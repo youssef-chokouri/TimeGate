@@ -54,6 +54,34 @@ class GroupLimitTest {
     }
 
     @Test
+    fun `C6 with several groups, splitting or dropping a group loosens, a new or smaller group does not`() {
+        val third = "com.test.third"
+        val social = GroupLimit(setOf(PKG, OTHER_PKG), mins(60))
+        val games = GroupLimit(setOf(third), mins(30))
+        val cases = listOf(
+            "same groups" to Triple(listOf(social, games), listOf(games, social), false),
+            "new group" to Triple(listOf(social), listOf(social, games), false),
+            "one group dropped" to Triple(listOf(social, games), listOf(social), true),
+            "group split in two" to Triple(
+                listOf(social),
+                listOf(GroupLimit(setOf(PKG), mins(60)), GroupLimit(setOf(OTHER_PKG), mins(60))),
+                true
+            ),
+            "two groups merged under the lower limit" to Triple(
+                listOf(social, games),
+                listOf(GroupLimit(setOf(PKG, OTHER_PKG, third), mins(30))),
+                false
+            ),
+            "other group's limit raised" to Triple(
+                listOf(social, games),
+                listOf(social, GroupLimit(setOf(third), mins(45))),
+                true
+            )
+        )
+        cases.forEach { (name, case) -> assertEquals(case.third, isLoosening(case.first, case.second), name) }
+    }
+
+    @Test
     fun `C2 shared time below the own time left is the time left, with warning like a quota`() {
         assertEquals(
             Decision.Allow(inOpenGate = false, validUntil = local(DAY, 15, 10), warnAt = local(DAY, 15, 5)),

@@ -31,7 +31,7 @@ class BackupRepository(private val database: TimeGateDatabase, private val setti
         add(listOf(HEADER))
         database.ruleDao().allRules().forEach {
             val label = database.ruleDao().label(it.rule.packageName) ?: it.rule.packageName
-            add(listOf("rule", it.rule.packageName, clean(label), it.toModel().encode()))
+            add(listOf("rule", it.rule.packageName, cleanName(label), it.toModel().encode()))
         }
         database.focusDao().focusApps().first().forEach { add(listOf("focusapp", it.packageName)) }
         database.focusDao().schedules().first().forEach {
@@ -52,6 +52,9 @@ class BackupRepository(private val database: TimeGateDatabase, private val setti
             )
         }
         val current = settings.settings.first()
+        current.groups.forEach { group ->
+            add(listOf("group", group.limit?.toMinutes() ?: "", group.apps.joinToString(","), cleanName(group.name)))
+        }
         val bedtime = current.bedtime?.let { "${it.startMin},${it.endMin},${it.days.toMask()}" }.orEmpty()
         add(
             listOf(
@@ -63,8 +66,9 @@ class BackupRepository(private val database: TimeGateDatabase, private val setti
                 current.ongoingNotification,
                 current.weeklyReport,
                 current.pauseApps.joinToString(","),
-                current.groupApps.joinToString(","),
-                current.groupLimit?.toMinutes() ?: "",
+                // Where the single group of older versions was; groups now have their own rows.
+                "",
+                "",
                 current.instaMessagesOnly
             )
         )
@@ -87,8 +91,6 @@ class BackupRepository(private val database: TimeGateDatabase, private val setti
     }
 }
 
-private fun clean(label: String) = label.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
-
 private class Backup(
     val rules: List<RuleRows>,
     val focusApps: List<FocusAppEntity>,
@@ -102,7 +104,7 @@ private fun parse(text: String): Backup? = try {
     val lines = text.split('\n').map { it.split('\t') }
     require(lines.first() == listOf(HEADER) && lines.last() == listOf(END))
     val body = lines.drop(1).dropLast(1).groupBy { it.first() }
-    require(body.keys.all { it in setOf("rule", "focusapp", "focus", "daily", "settings") })
+    require(body.keys.all { it in setOf("rule", "focusapp", "focus", "daily", "settings", "group") })
     fun rows(kind: String) = body[kind].orEmpty().map { it.drop(1) }
     Backup(
         rules = rows("rule").map(::ruleRows),
@@ -117,7 +119,7 @@ private fun parse(text: String): Backup? = try {
             )
         },
         daily = rows("daily").map(::dailyRow),
-        preferences = preferences(rows("settings").single())
+        preferences = preferences(rows("settings").single(), body["group"]?.map { it.drop(1) })
     )
 } catch (ignored: IllegalArgumentException) {
     null
@@ -161,31 +163,36 @@ private fun dailyRow(fields: List<String>): DailyUsageEntity {
 private const val OLD_FIELDS = 6
 private const val GROUP_FIELDS = 3
 
-/** Older backups have no such fields: what is set now stays. */
-private fun groupAndPause(fields: List<String>): (Settings) -> Settings {
+/**
+ * Older backups have no such fields: what is set now stays. [groupRows] are the named groups; without them the
+ * settings row may hold the single unnamed group of older versions.
+ */
+private fun groupAndPause(fields: List<String>, groupRows: List<List<String>>?): (Settings) -> Settings {
     if (fields.isEmpty()) return { it }
     val (pause, group, minutes) = fields
-    val limit = minutes.takeIf { it.isNotEmpty() }?.toLong()?.let(Duration::ofMinutes)
+    val legacy = names(group).takeIf { it.isNotEmpty() }?.let { listOf(AppGroup("", it, minutesOf(minutes))) }
+    val groups = groupRows?.map { (limit, apps, name) -> AppGroup(name, names(apps), minutesOf(limit)) }
     val messagesOnly = fields.getOrNull(GROUP_FIELDS)?.toBooleanStrict()
     return {
         it.copy(
             pauseApps = names(pause),
-            groupApps = names(group),
-            groupLimit = limit,
+            groups = groups ?: legacy.orEmpty(),
             instaMessagesOnly = messagesOnly ?: it.instaMessagesOnly
         )
     }
 }
 
+private fun minutesOf(field: String): Duration? = field.takeIf { it.isNotEmpty() }?.toLong()?.let(Duration::ofMinutes)
+
 private fun names(field: String): Set<String> = field.split(',').filter { it.isNotEmpty() }.toSet()
 
 @Suppress("DestructuringDeclarationWithTooManyEntries")
-private fun preferences(fields: List<String>): (Settings) -> Settings {
+private fun preferences(fields: List<String>, groupRows: List<List<String>>?): (Settings) -> Settings {
     val bedtime = fields[0].takeIf { it.isNotEmpty() }?.split(',')?.map(String::toInt)
     val window = bedtime?.let { (start, end, days) -> Window(start, end, daysFromMask(days)) }
     val (dnd, grayscale, days, ongoing, weekly) = fields.drop(1)
     val retention = days.toInt()
-    val extras = groupAndPause(fields.drop(OLD_FIELDS))
+    val extras = groupAndPause(fields.drop(OLD_FIELDS), groupRows)
     return {
         extras(it).copy(
             bedtime = window,

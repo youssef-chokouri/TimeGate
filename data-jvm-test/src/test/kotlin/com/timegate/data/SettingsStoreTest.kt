@@ -1,6 +1,9 @@
 package com.timegate.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.timegate.engine.model.GroupLimit
 import java.io.File
 import java.nio.file.Path
@@ -12,6 +15,8 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.io.TempDir
+
+private const val THIRD_PKG = "com.test.third"
 
 class SettingsStoreTest {
     @TempDir
@@ -74,26 +79,44 @@ class SettingsStoreTest {
         val store = SettingsStore(PreferenceDataStoreFactory.create(produceFile = { preferencesFile() }))
         val settings = store.settings.first()
         assertEquals(emptySet(), settings.pauseApps)
-        assertEquals(emptySet(), settings.groupApps)
-        assertNull(settings.groupLimit)
-        assertNull(settings.group())
+        assertEquals(emptyList(), settings.groups)
+        assertEquals(emptyList(), settings.groupLimits())
     }
 
     @Test
-    fun `C8 pauseApps, groupApps and groupLimit round-trip through update and can be cleared`() = runBlocking {
+    fun `C8 pauseApps and named groups round-trip in order through update and can be cleared`() = runBlocking {
         val store = SettingsStore(PreferenceDataStoreFactory.create(produceFile = { preferencesFile() }))
-        store.update { it.copy(pauseApps = setOf(PKG), groupApps = setOf(PKG, OTHER_PKG), groupLimit = mins(90)) }
+        val groups = listOf(
+            AppGroup("Social, chat\tand news", setOf(PKG, OTHER_PKG), mins(90)),
+            AppGroup("Games", setOf(THIRD_PKG)),
+            AppGroup("", emptySet(), mins(10))
+        )
+        store.update { it.copy(pauseApps = setOf(PKG), groups = groups) }
         val saved = store.settings.first()
         assertEquals(setOf(PKG), saved.pauseApps)
-        assertEquals(setOf(PKG, OTHER_PKG), saved.groupApps)
-        assertEquals(mins(90), saved.groupLimit)
-        assertEquals(GroupLimit(setOf(PKG, OTHER_PKG), mins(90)), saved.group())
+        assertEquals(listOf(groups[0].copy(name = "Social, chat and news"), groups[1], groups[2]), saved.groups)
+        // Only groups with apps and a limit block anything.
+        assertEquals(listOf(GroupLimit(setOf(PKG, OTHER_PKG), mins(90))), saved.groupLimits())
 
-        store.update { it.copy(pauseApps = emptySet(), groupApps = emptySet(), groupLimit = null) }
+        store.update { it.copy(pauseApps = emptySet(), groups = emptyList()) }
         val cleared = store.settings.first()
         assertEquals(emptySet(), cleared.pauseApps)
-        assertEquals(emptySet(), cleared.groupApps)
-        assertNull(cleared.groupLimit)
-        assertNull(cleared.group())
+        assertEquals(emptyList(), cleared.groups)
     }
+
+    @Test
+    fun `C8 the single group of older versions is read as one unnamed group and kept after the next write`() =
+        runBlocking {
+            val dataStore = PreferenceDataStoreFactory.create(produceFile = { preferencesFile() })
+            dataStore.edit {
+                it[stringSetPreferencesKey("group_apps")] = setOf(PKG, OTHER_PKG)
+                it[longPreferencesKey("group_minutes")] = 60
+            }
+            val store = SettingsStore(dataStore)
+            val expected = listOf(AppGroup("", setOf(PKG, OTHER_PKG), mins(60)))
+            assertEquals(expected, store.settings.first().groups)
+
+            store.update { it.copy(weeklyReport = false) }
+            assertEquals(expected, store.settings.first().groups)
+        }
 }

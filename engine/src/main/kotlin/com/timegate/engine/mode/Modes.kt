@@ -37,12 +37,16 @@ data class Modes(
     val bedtime: Window? = null,
     /** Set in strict mode with automatic time zone off: the zone that decides days and gates. */
     val homeZone: ZoneId? = null,
-    val group: GroupLimit? = null,
+    /** Shared daily limits; an app is in at most one group. */
+    val groups: List<GroupLimit> = emptyList(),
     /** Apps that show a countdown before they open. */
     val pauseApps: Set<String> = emptySet(),
     /** Instead of a full block, a used-up limit or closed gate keeps these on their messages pages. */
     val messagesOnly: Set<String> = emptySet()
 )
+
+/** The group [packageName] belongs to, if any. */
+fun Modes.groupOf(packageName: String): GroupLimit? = groups.firstOrNull { packageName in it.apps }
 
 /** Clock length of [window]; an end at or before the start is on the next day. DST is not looked at. */
 fun windowLength(window: Window): Duration {

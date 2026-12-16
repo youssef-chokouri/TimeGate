@@ -9,6 +9,7 @@ import com.timegate.engine.decision.evaluate
 import com.timegate.engine.enforce.EnforcementStore
 import com.timegate.engine.ingest.IngestUsage
 import com.timegate.engine.mode.Modes
+import com.timegate.engine.mode.groupOf
 import com.timegate.engine.mode.pauseFor
 import com.timegate.engine.model.AppRule
 import com.timegate.engine.model.GroupLimit
@@ -49,7 +50,8 @@ data class Overview(
     val labels: Map<String, String>,
     /** Labels of apps with no launcher icon that were used; not shown in the apps list. */
     val otherLabels: Map<String, String>,
-    val group: GroupLimit?,
+    /** Shared daily limits; an app is in at most one. */
+    val groups: List<GroupLimit>,
     /** Focus and bedtime, which block on top of each app's own rule. */
     val modes: Modes,
     /** Good days in a row; null without any limit. */
@@ -67,8 +69,8 @@ data class Overview(
     /** What bedtime, focus, the rule and the group limit say right now; null for apps with none of them. */
     fun decision(packageName: String): Decision? {
         pauseFor(packageName, packageName in rules, modes, now, zone)?.let { return it }
-        val inGroup = group?.apps?.contains(packageName) == true
-        val rule = rules[packageName]?.rule ?: AppRule(packageName).takeIf { inGroup }
+        val group = modes.groupOf(packageName)
+        val rule = rules[packageName]?.rule ?: AppRule(packageName).takeIf { group != null }
         val left = sharedLeft(packageName, group, rules.values.map { it.rule }, week.sessions, now, zone)
         return rule?.let { evaluate(it, week.sessions, now, zone, sharedLeft = left) }
     }
@@ -94,7 +96,6 @@ class UsageLoader @Inject constructor(
         val stored = rules.rules().first().associateBy { it.rule.packageName }
         val active = stored.values.map { it.rule }
         val modes = enforcement.modes()
-        val group = modes.group
         val launchable = catalog.apps()
         val history = stats.stats(quotaDay(today.minusDays(STREAK_WINDOW_DAYS), zone).start, todayRange.end)
         Overview(
@@ -106,9 +107,9 @@ class UsageLoader @Inject constructor(
             rules = stored,
             labels = launchable,
             otherLabels = catalog.labelsFor(week.sessions.map { it.packageName }.toSet() - launchable.keys),
-            group = group,
+            groups = modes.groups,
             modes = modes,
-            streak = streak(today, history.sessions, active, group, zone, now)
+            streak = streak(today, history.sessions, active, modes.groups, zone, now)
         )
     }
 }

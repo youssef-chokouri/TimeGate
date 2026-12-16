@@ -106,7 +106,7 @@ private fun shown(data: Overview, query: String, filter: Int): List<String> {
         .filter { data.label(it).contains(query, ignoreCase = true) }
         .filter { packageName ->
             when (filter) {
-                LIMITED -> data.rules[packageName] != null || data.group?.apps?.contains(packageName) == true
+                LIMITED -> data.rules[packageName] != null || data.groups.any { packageName in it.apps }
                 BLOCKED -> data.decision(packageName) is Decision.Block
                 else -> true
             }
@@ -118,7 +118,7 @@ private fun shown(data: Overview, query: String, filter: Int): List<String> {
 }
 
 @Composable
-private fun Search(query: String, onChange: (String) -> Unit) {
+internal fun Search(query: String, onChange: (String) -> Unit) {
     TextField(
         value = query,
         onValueChange = onChange,

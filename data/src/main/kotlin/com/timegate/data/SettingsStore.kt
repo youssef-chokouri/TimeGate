@@ -44,16 +44,42 @@ data class Settings(
     /** The time zone id when strict mode was switched on. */
     val homeZone: String? = null,
     val pauseApps: Set<String> = emptySet(),
-    val groupApps: Set<String> = emptySet(),
-    val groupLimit: Duration? = null,
+    /** Named groups in the order the user made them. An app is in at most one. */
+    val groups: List<AppGroup> = emptyList(),
     /** Instagram: only direct messages can be used. */
     val instaMessagesOnly: Boolean = false
 ) {
-    /** Null until there are apps and a limit. */
-    fun group(): GroupLimit? = groupLimit?.takeIf { groupApps.isNotEmpty() }?.let { GroupLimit(groupApps, it) }
+    /** The groups that limit something: those with apps and a limit. */
+    fun groupLimits(): List<GroupLimit> = groups.mapNotNull { group ->
+        group.limit?.takeIf { group.apps.isNotEmpty() }?.let { GroupLimit(group.apps, it) }
+    }
 
     fun strictAt(now: Instant): Boolean = strictOn && (strictOffAt == null || now < strictOffAt)
 }
+
+/** A named set of apps. With a [limit] they share one daily budget on top of each app's own rule. */
+data class AppGroup(val name: String, val apps: Set<String>, val limit: Duration? = null)
+
+/** One stored line per group: position, minutes (empty for none), apps, then the name, which may hold commas. */
+internal fun encodeGroups(groups: List<AppGroup>): Set<String> = groups.mapIndexed { index, group ->
+    listOf(index, group.limit?.toMinutes() ?: "", group.apps.joinToString(","), cleanName(group.name))
+        .joinToString("\t")
+}.toSet()
+
+internal fun decodeGroups(lines: Set<String>): List<AppGroup> = lines.map { it.split('\t', limit = GROUP_PARTS) }
+    .sortedBy { it[0].toInt() }
+    .map { parts ->
+        val (_, minutes, apps) = parts
+        AppGroup(
+            parts.last(),
+            apps.split(',').filter(String::isNotEmpty).toSet(),
+            minutes.toLongOrNull()?.let(Duration::ofMinutes)
+        )
+    }
+
+internal fun cleanName(name: String) = name.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
+
+private const val GROUP_PARTS = 4
 
 /** App settings. Permission state is never stored: it is read from the system each time. */
 class SettingsStore(private val preferences: DataStore<Preferences>) {
@@ -89,8 +115,7 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         prunedAt = stored[PRUNED_AT]?.let(Instant::ofEpochMilli),
         homeZone = stored[HOME_ZONE],
         pauseApps = stored[PAUSE_APPS].orEmpty(),
-        groupApps = stored[GROUP_APPS].orEmpty(),
-        groupLimit = stored[GROUP_MINUTES]?.let(Duration::ofMinutes),
+        groups = stored[GROUPS]?.let(::decodeGroups) ?: legacyGroup(stored),
         instaMessagesOnly = stored[INSTA_MESSAGES_ONLY] == true
     )
 
@@ -113,10 +138,16 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         stored.put(PRUNED_AT, settings.prunedAt?.toEpochMilli())
         stored.put(HOME_ZONE, settings.homeZone)
         stored[PAUSE_APPS] = settings.pauseApps
-        stored[GROUP_APPS] = settings.groupApps
-        stored.put(GROUP_MINUTES, settings.groupLimit?.toMinutes())
+        stored[GROUPS] = encodeGroups(settings.groups)
+        stored.remove(GROUP_APPS)
+        stored.remove(GROUP_MINUTES)
         stored[INSTA_MESSAGES_ONLY] = settings.instaMessagesOnly
     }
+
+    private fun legacyGroup(stored: Preferences): List<AppGroup> =
+        stored[GROUP_APPS].orEmpty().takeIf { it.isNotEmpty() }
+            ?.let { listOf(AppGroup("", it, stored[GROUP_MINUTES]?.let(Duration::ofMinutes))) }
+            .orEmpty()
 
     private fun <T> MutablePreferences.put(key: Preferences.Key<T>, value: T?) {
         if (value == null) remove(key) else this[key] = value
@@ -147,6 +178,9 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         val PRUNED_AT = longPreferencesKey("pruned_at")
         val HOME_ZONE = stringPreferencesKey("home_zone")
         val PAUSE_APPS = stringSetPreferencesKey("pause_apps")
+        val GROUPS = stringSetPreferencesKey("groups")
+
+        // The one unnamed group of older versions; read once, removed on the next write.
         val GROUP_APPS = stringSetPreferencesKey("group_apps")
         val GROUP_MINUTES = longPreferencesKey("group_minutes")
         val INSTA_MESSAGES_ONLY = booleanPreferencesKey("insta_messages_only")
