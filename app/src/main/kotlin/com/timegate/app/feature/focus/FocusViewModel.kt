@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.timegate.app.feature.common.AppCatalog
 import com.timegate.data.FocusRepository
 import com.timegate.data.FocusSchedule
+import com.timegate.data.Settings
 import com.timegate.data.SettingsStore
+import com.timegate.engine.decision.endsFocusEarly
 import com.timegate.engine.mode.Modes
 import com.timegate.engine.mode.Window
 import com.timegate.engine.mode.scheduledFocusEnd
@@ -18,6 +20,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -35,6 +38,8 @@ data class FocusUiState(
     /** Package name to label, sorted by label. */
     val apps: List<Pair<String, String>> = emptyList()
 )
+
+private suspend fun SettingsStore.isStrict(now: Instant): Boolean = settings.first().strictAt(now)
 
 @HiltViewModel
 class FocusViewModel @Inject constructor(
@@ -70,16 +75,13 @@ class FocusViewModel @Inject constructor(
     fun setOn(on: Boolean) = write {
         val zone = ZoneId.systemDefault()
         val midnight = clock.instant().atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
-        settings.update {
-            it.copy(focusOn = on, focusFrom = null, focusUntil = midnight.takeIf { on }, breakUntil = null)
-        }
+        change { it.copy(focusOn = on, focusFrom = null, focusUntil = midnight.takeIf { on }, breakUntil = null) }
     }
 
     fun startFor(minutes: Long) = write {
         val now = clock.instant()
-        settings.update {
-            it.copy(focusOn = true, focusFrom = now, focusUntil = now + Duration.ofMinutes(minutes), breakUntil = null)
-        }
+        val until = now + Duration.ofMinutes(minutes)
+        change { it.copy(focusOn = true, focusFrom = now, focusUntil = until, breakUntil = null) }
     }
 
     fun takeBreak(minutes: Long) = write {
@@ -89,11 +91,26 @@ class FocusViewModel @Inject constructor(
 
     fun add(window: Window) = write { focus.add(window) }
 
-    fun delete(id: Long) = write { focus.delete(id) }
+    fun delete(id: Long) = write { if (!settings.isStrict(clock.instant())) focus.delete(id) }
 
     fun toggle(packageName: String) = write {
         val selected = state.value.selected
-        focus.setApps(if (packageName in selected) selected - packageName else selected + packageName)
+        if (packageName !in selected) {
+            focus.setApps(selected + packageName)
+        } else if (!settings.isStrict(clock.instant())) {
+            focus.setApps(selected - packageName)
+        }
+    }
+
+    /** In strict mode a running focus cannot be ended or shortened. */
+    private suspend fun change(edit: (Settings) -> Settings) {
+        val now = clock.instant()
+        settings.update { old ->
+            val new = edit(old)
+            val loosens = old.strictAt(now) &&
+                endsFocusEarly(old.focusOn, old.focusUntil, new.focusOn, new.focusUntil, now)
+            if (loosens) old else new
+        }
     }
 
     private fun write(change: suspend () -> Unit) {

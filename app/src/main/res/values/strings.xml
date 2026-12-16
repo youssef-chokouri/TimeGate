@@ -141,6 +141,7 @@
     <string name="issue_overlap">Two gates of the same kind overlap. Change one of them.</string>
     <string name="issue_closed_wins">A Closed Gate overlaps an Open Gate. Closed wins.</string>
     <string name="issue_cap">The Open Gate time limit is longer than the gate, so it does nothing.</string>
+    <string name="focus_strict">Strict mode: focus can only get stricter.</string>
     <string name="focus_apps">Apps paused by focus</string>
     <string name="focus_subtitle">Pause the apps that pull you in</string>
     <string name="focus_start">Start focus</string>

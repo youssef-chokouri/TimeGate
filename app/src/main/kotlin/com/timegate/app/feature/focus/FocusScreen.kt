@@ -62,6 +62,9 @@ fun FocusScreen(viewModel: FocusViewModel, onBedtime: () -> Unit) {
             item { SectionLabel(stringResource(R.string.quick_start)) }
             item { QuickTiles(viewModel::startFor) }
         }
+        if (state.strict) {
+            item { Text(stringResource(R.string.focus_strict), color = Tg.colors.muted) }
+        }
         item { SectionLabel(stringResource(R.string.schedules)) }
         item { Schedules(state.schedules, viewModel::delete) { adding = true } }
         item { BedtimeRow(state.bedtime, onBedtime) }
@@ -112,7 +115,7 @@ private fun Hero(
                         Text(untilText(manual, until), color = Tg.colors.muted)
                     }
                 }
-                if (manual) {
+                if (manual && !state.strict) {
                     Button(
                         onClick = onEnd,
                         modifier = Modifier.fillMaxWidth(),

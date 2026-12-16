@@ -45,3 +45,10 @@ private fun AppRule.minutes(type: GateType): BitSet =
 private fun AppRule.freeMinutes(): BitSet = minutes(GateType.OPEN).apply { andNot(minutes(GateType.CLOSED)) }
 
 private fun BitSet.isWithin(other: BitSet): Boolean = (clone() as BitSet).apply { andNot(other) }.isEmpty
+
+/** Whether a focus running at [now] would stop, or stop sooner. A null "until" has no end. */
+fun endsFocusEarly(on: Boolean, until: Instant?, newOn: Boolean, newUntil: Instant?, now: Instant): Boolean {
+    val running = on && (until == null || until > now)
+    val sooner = newUntil != null && (until == null || newUntil < until)
+    return running && (!newOn || sooner)
+}
