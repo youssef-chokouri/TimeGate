@@ -301,6 +301,45 @@ class BackupRepositoryTest : DatabaseTest() {
             target.close()
         }
     }
+
+    @Test
+    fun `instaMessagesOnly set to true survives an export and import into a fresh store`() = blocking {
+        val sourceSettings = store("source.preferences_pb")
+        seedSource(sourceSettings)
+        sourceSettings.update { it.copy(instaMessagesOnly = true) }
+        val text = BackupRepository(db, sourceSettings).export()
+
+        val target = freshDatabase()
+        val targetSettings = store("target.preferences_pb")
+        try {
+            assertTrue(BackupRepository(target, targetSettings).import(text))
+
+            assertTrue(targetSettings.settings.first().instaMessagesOnly)
+        } finally {
+            target.close()
+        }
+    }
+
+    @Test
+    fun `a settings line without the trailing instaMessagesOnly field keeps the target's own value`() = blocking {
+        val sourceSettings = store("source.preferences_pb")
+        seedSource(sourceSettings)
+        // Strip the last tab field of the settings row, as an older backup has no such field.
+        val text = BackupRepository(db, sourceSettings).export().split('\n').joinToString("\n") { line ->
+            if (line.startsWith("settings\t")) line.split('\t').dropLast(1).joinToString("\t") else line
+        }
+
+        val target = freshDatabase()
+        val targetSettings = store("target.preferences_pb")
+        targetSettings.update { Settings(instaMessagesOnly = true) }
+        try {
+            assertTrue(BackupRepository(target, targetSettings).import(text))
+
+            assertTrue(targetSettings.settings.first().instaMessagesOnly)
+        } finally {
+            target.close()
+        }
+    }
 }
 
 /** Name of the settings row plus its six old values. */

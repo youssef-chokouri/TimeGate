@@ -64,7 +64,8 @@ class BackupRepository(private val database: TimeGateDatabase, private val setti
                 current.weeklyReport,
                 current.pauseApps.joinToString(","),
                 current.groupApps.joinToString(","),
-                current.groupLimit?.toMinutes() ?: ""
+                current.groupLimit?.toMinutes() ?: "",
+                current.instaMessagesOnly
             )
         )
         add(listOf(END))
@@ -158,13 +159,22 @@ private fun dailyRow(fields: List<String>): DailyUsageEntity {
 
 // The settings row before the group limit and the pause list were added.
 private const val OLD_FIELDS = 6
+private const val GROUP_FIELDS = 3
 
 /** Older backups have no such fields: what is set now stays. */
 private fun groupAndPause(fields: List<String>): (Settings) -> Settings {
     if (fields.isEmpty()) return { it }
     val (pause, group, minutes) = fields
     val limit = minutes.takeIf { it.isNotEmpty() }?.toLong()?.let(Duration::ofMinutes)
-    return { it.copy(pauseApps = names(pause), groupApps = names(group), groupLimit = limit) }
+    val messagesOnly = fields.getOrNull(GROUP_FIELDS)?.toBooleanStrict()
+    return {
+        it.copy(
+            pauseApps = names(pause),
+            groupApps = names(group),
+            groupLimit = limit,
+            instaMessagesOnly = messagesOnly ?: it.instaMessagesOnly
+        )
+    }
 }
 
 private fun names(field: String): Set<String> = field.split(',').filter { it.isNotEmpty() }.toSet()
