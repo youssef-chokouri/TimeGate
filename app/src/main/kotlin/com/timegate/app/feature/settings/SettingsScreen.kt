@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +50,7 @@ import java.time.ZoneId
 fun SettingsScreen(
     onSetupHealth: () -> Unit,
     onReport: () -> Unit,
+    onHelp: () -> Unit,
     viewModel: LockViewModel = hiltViewModel(),
     data: SettingsViewModel = hiltViewModel()
 ) {
@@ -66,6 +66,18 @@ fun SettingsScreen(
         item { Protection(current, viewModel) { pinSheet = true } }
         item { SectionLabel(stringResource(R.string.reports_data)) }
         item { ReportsAndData(data, onReport) { backupSheet = true } }
+        item { SectionLabel(stringResource(R.string.help_section)) }
+        item {
+            GroupCard {
+                ListRow(
+                    stringResource(R.string.help_title),
+                    stringResource(R.string.help_row_body),
+                    leading = { IconBadge(R.drawable.ic_layers, Tone.PRIMARY) },
+                    trailing = { Icon(painterResource(R.drawable.ic_chevron), null, tint = Tg.colors.muted) },
+                    onClick = onHelp
+                )
+            }
+        }
     }
     if (pinSheet && current != null) {
         val title = if (current.settings.pinHash != null) R.string.action_change_pin else R.string.action_set_pin
@@ -94,7 +106,7 @@ private fun HealthCard(onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(Brush.linearGradient(listOf(glow, Tg.colors.card)))
+            .background(glow)
             .clickable(onClick = onClick)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),

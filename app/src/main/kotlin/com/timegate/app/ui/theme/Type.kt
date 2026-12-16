@@ -10,9 +10,17 @@ import androidx.compose.ui.unit.sp
 
 private val base = Typography()
 
-/** System font. Big titles and numbers are SemiBold, like One UI. */
+/** Equal-width digits, so times and countdowns do not jump. */
+private const val TABULAR = "tnum"
+
+/** System font. Big titles and numbers are SemiBold. */
 internal val TgTypography = base.copy(
-    displaySmall = base.displaySmall.copy(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold),
+    displaySmall = base.displaySmall.copy(
+        fontSize = 40.sp,
+        lineHeight = 46.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontFeatureSettings = TABULAR
+    ),
     headlineLarge = base.headlineLarge.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
     headlineMedium = base.headlineMedium.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold),
     headlineSmall = base.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
@@ -25,12 +33,20 @@ internal val TgTypography = base.copy(
 )
 
 /** Big number in cards (Dashboard total, Report total). */
-internal val NumberStyle = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold)
+internal val NumberStyle = TextStyle(
+    fontSize = 30.sp,
+    lineHeight = 36.sp,
+    fontWeight = FontWeight.SemiBold,
+    fontFeatureSettings = TABULAR
+)
+
+/** Corner of every card. */
+internal val CardCorner = 16.dp
 
 internal val TgShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(22.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(CardCorner),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )

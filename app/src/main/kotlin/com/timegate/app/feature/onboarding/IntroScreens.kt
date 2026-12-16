@@ -10,8 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,7 +32,7 @@ fun WelcomeScreen(onNext: () -> Unit) {
             Modifier
                 .padding(top = 48.dp)
                 .size(180.dp)
-                .background(Brush.radialGradient(listOf(glow, Color.Transparent))),
+                .background(glow),
             contentAlignment = Alignment.Center
         ) {
             Image(painterResource(R.drawable.logo_mark), contentDescription = null, Modifier.size(84.dp))

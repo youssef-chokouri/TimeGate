@@ -74,6 +74,14 @@
 | 2026-12-15 | Detekt `LongParameterList` on Composables. | Suppressed on Composable functions only. | Compose functions take many small parameters by design. |
 | 2026-12-15 | Editing files with PowerShell `Get-Content`/`Set-Content`. | Never. Use the Edit tool, sed or perl. | It added a BOM and broke encoding in project files. |
 | 2026-12-15 | Widget ring drawable. | Rotate drawable with equal from and to degrees (270). | A rotate drawable also follows the progress level, so the arc started at the bottom. |
+| 2026-12-16 | Second redesign: which palette? | Navy and teal (dark), warm off-white, slate and teal (light). Replaces Night Violet. Red only for blocked, orange for warnings, a warm sand accent only for the streak. | Chosen by the user. Every text/background pair is at least 4.5:1. |
+| 2026-12-16 | Page headers. | One compact top bar on every page (no large collapsing title). | The large title left about 100 dp of empty space above the content. |
+| 2026-12-16 | Cards. | 16 dp corners and a 1 dp border instead of shadows; spacing from `Space` (4/8/12/16/24). | Calm, flat look; cards stay visible on both backgrounds. |
+| 2026-12-16 | Block, pause and widget colors. | Follow the phone's light or dark mode (`values` / `values-night` in `:platform`), no gradients. | One identity with the app. Before, they were always dark. |
+| 2026-12-16 | "Close to the limit". | 80 % of a daily limit used and some time left (`isNearLimit` in `:engine`). Orange pill in Apps, own list on Home. | Simple rule, tested in the engine. |
+| 2026-12-16 | Home "Right now" and app status. | App status now also checks focus and bedtime (`pauseFor`), so a paused app no longer shows "Free now". | Uses the existing engine rule; no new logic. |
+| 2026-12-16 | App names. | The installed app's name wins over the name saved with the rule. | A rule saved without a name showed the package name. |
+| 2026-12-16 | Help page language. | English and Arabic on the help page only (switch at the top); the rest of the UI stays English. | Asked by the user. Arabic strings use an `_ar` suffix in `values/strings.xml`, not a locale folder, so the switch works without changing the phone language. |
 
 ## Instagram "Messages only" (2026-12-16)
 - Asked by the user. Feed, Reels and Explore jump to the messages tab; a reel opened from a chat stays, swiping goes back.

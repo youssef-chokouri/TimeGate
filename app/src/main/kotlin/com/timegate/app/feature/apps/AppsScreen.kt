@@ -2,7 +2,6 @@ package com.timegate.app.feature.apps
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -40,7 +38,9 @@ import com.timegate.app.feature.common.AppIcon
 import com.timegate.app.feature.common.Overview
 import com.timegate.app.feature.common.OverviewViewModel
 import com.timegate.app.feature.common.durationText
+import com.timegate.app.feature.common.ui.EmptyState
 import com.timegate.app.feature.common.ui.IconBadge
+import com.timegate.app.feature.common.ui.Loading
 import com.timegate.app.feature.common.ui.RowDivider
 import com.timegate.app.feature.common.ui.StatusPill
 import com.timegate.app.feature.common.ui.TgCard
@@ -51,6 +51,7 @@ import com.timegate.app.feature.dashboard.statusText
 import com.timegate.app.feature.dashboard.statusTone
 import com.timegate.app.ui.theme.Tg
 import com.timegate.engine.decision.Decision
+import com.timegate.engine.stats.isNearLimit
 import java.time.Duration
 
 private const val ALL = 0
@@ -77,10 +78,19 @@ fun AppsScreen(viewModel: OverviewViewModel, onApp: (String) -> Unit, onGroup: (
             Spacer(Modifier.height(GAP))
         }
         if (data == null) {
-            item { Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() } }
+            item { Loading() }
             return@TgPage
         }
         val apps = shown(data, query, filter)
+        if (apps.isEmpty()) {
+            item {
+                EmptyState(
+                    R.drawable.ic_search,
+                    stringResource(R.string.apps_empty_title),
+                    stringResource(if (filter == BLOCKED) R.string.apps_empty_blocked else R.string.apps_empty_body)
+                )
+            }
+        }
         itemsIndexed(apps, key = { _, packageName -> packageName }) { index, packageName ->
             Column(Modifier.cardSlice(index, apps.size)) {
                 if (index > 0) RowDivider()
@@ -191,7 +201,7 @@ private fun AppRow(data: Overview, packageName: String, onClick: () -> Unit) {
     }
 }
 
-/** Green "Free now" in an Open Gate, red "Blocked", violet time left under a limit, else nothing. */
+/** Green "Free now" in an Open Gate, red "Blocked", teal time left under a limit (orange when close), else nothing. */
 @Composable
 private fun Pill(data: Overview, packageName: String, counted: Duration?) {
     val limit = data.rules[packageName]?.rule?.dailyLimit
@@ -200,7 +210,11 @@ private fun Pill(data: Overview, packageName: String, counted: Duration?) {
         Tone.CLOSED -> StatusPill(stringResource(R.string.pill_blocked), Tone.CLOSED)
         Tone.PRIMARY -> if (limit != null) {
             val left = (limit - (counted ?: Duration.ZERO)).coerceAtLeast(Duration.ZERO)
-            StatusPill(stringResource(R.string.pill_left, durationText(left.toMinutes())), Tone.PRIMARY)
+            val near = isNearLimit(counted ?: Duration.ZERO, limit)
+            StatusPill(
+                stringResource(R.string.pill_left, durationText(left.toMinutes())),
+                if (near) Tone.WARN else Tone.PRIMARY
+            )
         }
         else -> Unit
     }

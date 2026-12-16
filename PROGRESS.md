@@ -145,3 +145,16 @@ Design: `docs/superpowers/specs/` (redesign design doc). Plan: `docs/superpowers
 - Not tested yet: split screen, locked for hours, widgets, clock set forward,
   Instagram chats and shared reels, Do Not Disturb.
 - To check: the PIN pad needs the check key after the digits; the owner missed it twice.
+
+## Phase 12 — Redesign 2: navy and teal (2026-12-16)
+- [x] New palette (dark navy, light warm off-white, teal), border tokens, `Space` scale, compact top bars.
+- [x] Home: screen time hero with time left in limits, "Right now" (focus, bedtime, blocked apps), "Close to the
+  limit" list, empty state. Charts: tap a bar to read it, average line on week charts.
+- [x] Apps: empty state, orange pill near the limit. App page: status pill, value rows, loading spinner.
+- [x] Confirm dialogs for "Remove all rules" and deleting a focus schedule. No gradients left.
+- [x] Block, pause and widgets follow light and dark mode.
+- Checked on the emulator (light and dark): Home, week, Apps, app page, rules editor, remove dialog, Focus,
+  Bedtime, Settings. Not checked: block and pause screens, widgets, onboarding, PIN sheet, group page, report.
+- [x] Help page (Settings, Help): one card per feature with an example, English or Arabic switch (Arabic
+  right to left). Blocked status shows its end time ("Blocked until 7:00 AM").
+- Installed on the S25 (update, data kept). The owner checks the screens there.

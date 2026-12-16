@@ -100,13 +100,13 @@ fun SegmentedChoice(options: List<String>, selected: Int, onSelect: (Int) -> Uni
             Text(
                 option,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (chosen) MaterialTheme.colorScheme.onPrimary else Tg.colors.muted,
+                color = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer else Tg.colors.muted,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 modifier = Modifier
                     .weight(1f)
                     .clip(CircleShape)
-                    .background(if (chosen) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .background(if (chosen) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                     .semantics { this.selected = chosen }
                     .clickable(role = Role.Tab) { onSelect(index) }
                     .padding(vertical = 9.dp)

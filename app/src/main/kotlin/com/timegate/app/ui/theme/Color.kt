@@ -10,63 +10,75 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** Colors Material has no role for. open = green (open, free, done), closed = red, warn = amber. */
+/** Colors Material has no role for. open = green (open, free, done), closed = red (blocked), warn = orange. */
 @Immutable
 data class TgColors(
     val card: Color,
     val card2: Color,
     val muted: Color,
+    /** Text of controls that cannot be used now. */
+    val disabled: Color,
     val track: Color,
     val divider: Color,
+    /** Thin outline of cards. */
+    val border: Color,
     val primaryLight: Color,
     val open: Color,
     val openBg: Color,
     val closed: Color,
     val closedBg: Color,
     val warn: Color,
-    val warnBg: Color
+    val warnBg: Color,
+    /** Warm second color, for rare good news like a streak. */
+    val accent: Color
 )
 
 internal val DarkTg = TgColors(
-    card = Color(0xFF1A1F29),
-    card2 = Color(0xFF222837),
-    muted = Color(0xFF8B93A3),
-    track = Color(0xFF2A3140),
-    divider = Color(0xFF252B36),
-    primaryLight = Color(0xFFB9AEFF),
-    open = Color(0xFF34D399),
-    openBg = Color(0xFF123329),
-    closed = Color(0xFFFF7A7A),
-    closedBg = Color(0xFF3A1E24),
-    warn = Color(0xFFFBBF24),
-    warnBg = Color(0xFF3A2F12)
+    card = Color(0xFF151D2E),
+    card2 = Color(0xFF1E2839),
+    muted = Color(0xFF98A4BA),
+    disabled = Color(0xFF5D6880),
+    track = Color(0xFF222C40),
+    divider = Color(0xFF1F293B),
+    border = Color(0xFF25314A),
+    primaryLight = Color(0xFF9FE3DB),
+    open = Color(0xFF7BD69A),
+    openBg = Color(0xFF15301F),
+    closed = Color(0xFFFF8B80),
+    closedBg = Color(0xFF3A1D24),
+    warn = Color(0xFFFFB25E),
+    warnBg = Color(0xFF3A2817),
+    accent = Color(0xFFE2C28E)
 )
 
 internal val LightTg = TgColors(
     card = Color(0xFFFFFFFF),
-    card2 = Color(0xFFECEEF3),
-    muted = Color(0xFF6B7280),
-    track = Color(0xFFE3E6EE),
-    divider = Color(0xFFEEF0F3),
-    primaryLight = Color(0xFF5B48D6),
-    open = Color(0xFF0F9D6E),
-    openBg = Color(0xFFE3F6EE),
-    closed = Color(0xFFD93636),
-    closedBg = Color(0xFFFDECEC),
-    warn = Color(0xFFB7791F),
-    warnBg = Color(0xFFFDF3DC)
+    card2 = Color(0xFFEEEBE4),
+    muted = Color(0xFF556173),
+    disabled = Color(0xFF9AA3B0),
+    track = Color(0xFFE6E2DA),
+    divider = Color(0xFFECE8E0),
+    border = Color(0xFFE3DED4),
+    primaryLight = Color(0xFF0B5C56),
+    open = Color(0xFF1C7A3B),
+    openBg = Color(0xFFE2F3E6),
+    closed = Color(0xFFB42318),
+    closedBg = Color(0xFFFCE8E6),
+    warn = Color(0xFFA14D00),
+    warnBg = Color(0xFFFDEBD8),
+    accent = Color(0xFF8A5A1F)
 )
 
-private val DarkBackground = Color(0xFF0E1117)
-private val DarkText = Color(0xFFF1F3F7)
-private val DarkPrimary = Color(0xFF8B7CF6)
-private val LightBackground = Color(0xFFF2F3F7)
-private val LightText = Color(0xFF14181F)
-private val LightPrimary = Color(0xFF6E5BEA)
-private val DarkOnPrimary = Color(0xFF120F2B)
-private val DarkContainer = Color(0xFF262B48)
-private val DarkOnError = Color(0xFF2B0B0F)
-private val LightContainer = Color(0xFFECE9FE)
+private val DarkBackground = Color(0xFF0D1321)
+private val DarkText = Color(0xFFE8EDF5)
+private val DarkPrimary = Color(0xFF5CC8BE)
+private val LightBackground = Color(0xFFF7F5F0)
+private val LightText = Color(0xFF1E293B)
+private val LightPrimary = Color(0xFF0F766E)
+private val DarkOnPrimary = Color(0xFF05211E)
+private val DarkContainer = Color(0xFF133A3D)
+private val DarkOnError = Color(0xFF330B07)
+private val LightContainer = Color(0xFFD6EEEA)
 
 internal fun colorScheme(dark: Boolean, tg: TgColors): ColorScheme = if (dark) {
     darkColorScheme(
@@ -88,7 +100,7 @@ internal fun colorScheme(dark: Boolean, tg: TgColors): ColorScheme = if (dark) {
         surfaceContainerHigh = tg.card,
         surfaceContainerHighest = tg.card2,
         outline = tg.muted,
-        outlineVariant = tg.divider,
+        outlineVariant = tg.border,
         error = tg.closed,
         onError = DarkOnError,
         errorContainer = tg.closedBg,
@@ -114,7 +126,7 @@ internal fun colorScheme(dark: Boolean, tg: TgColors): ColorScheme = if (dark) {
         surfaceContainerHigh = tg.card,
         surfaceContainerHighest = tg.card2,
         outline = tg.muted,
-        outlineVariant = tg.divider,
+        outlineVariant = tg.border,
         error = tg.closed,
         onError = Color.White,
         errorContainer = tg.closedBg,

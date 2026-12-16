@@ -1,6 +1,7 @@
 package com.timegate.app.feature.common.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.timegate.app.ui.theme.CardCorner
 import com.timegate.app.ui.theme.Tg
 
 /** A rounded card. With [onClick] the whole card is one tap target. */
@@ -32,6 +39,7 @@ fun TgCard(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(Tg.colors.card)
+            .border(Hairline, Tg.colors.border, MaterialTheme.shapes.medium)
             .then(clickable)
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -47,6 +55,7 @@ fun GroupCard(content: @Composable ColumnScope.() -> Unit) {
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(Tg.colors.card)
+            .border(Hairline, Tg.colors.border, MaterialTheme.shapes.medium)
             .padding(vertical = 4.dp),
         content = content
     )
@@ -58,17 +67,32 @@ fun GroupCard(content: @Composable ColumnScope.() -> Unit) {
  */
 @Composable
 fun Modifier.cardSlice(index: Int, count: Int): Modifier {
-    val radius = CORNER
+    val radius = CardCorner
     val shape = RoundedCornerShape(
         topStart = if (index == 0) radius else 0.dp,
         topEnd = if (index == 0) radius else 0.dp,
         bottomStart = if (index == count - 1) radius else 0.dp,
         bottomEnd = if (index == count - 1) radius else 0.dp
     )
-    return fillMaxWidth().clip(shape).background(Tg.colors.card)
+    val border = Tg.colors.border
+    // The outline runs past the cut edges of middle slices, so the rows join into one outlined card.
+    return fillMaxWidth().clip(shape).background(Tg.colors.card).drawBehind {
+        val line = Hairline.toPx()
+        val corner = radius.toPx()
+        val top = if (index == 0) line / 2 else -corner * 2
+        val bottom = if (index == count - 1) size.height - line / 2 else size.height + corner * 2
+        drawRoundRect(
+            border,
+            Offset(line / 2, top),
+            Size(size.width - line, bottom - top),
+            CornerRadius(corner),
+            style = Stroke(line)
+        )
+    }
 }
 
-private val CORNER = 22.dp
+/** Width of card outlines. */
+val Hairline = 1.dp
 
 @Composable
 fun RowDivider() {

@@ -35,6 +35,7 @@ import com.timegate.app.feature.dashboard.DashboardScreen
 import com.timegate.app.feature.focus.FocusScreen
 import com.timegate.app.feature.gateeditor.GateEditorScreen
 import com.timegate.app.feature.group.GroupScreen
+import com.timegate.app.feature.help.HelpScreen
 import com.timegate.app.feature.lock.Locked
 import com.timegate.app.feature.onboarding.AutostartScreen
 import com.timegate.app.feature.onboarding.GatesIntroScreen
@@ -43,6 +44,7 @@ import com.timegate.app.feature.onboarding.SetupViewModel
 import com.timegate.app.feature.onboarding.WelcomeScreen
 import com.timegate.app.feature.report.ReportScreen
 import com.timegate.app.feature.settings.SettingsScreen
+import com.timegate.app.ui.theme.Tg
 
 private const val WELCOME = "welcome"
 private const val GATES_INTRO = "gates_intro"
@@ -57,6 +59,7 @@ private const val DETAIL = "detail"
 private const val EDIT = "edit"
 private const val REPORT = "report"
 private const val GROUP = "group"
+private const val HELP = "help"
 
 /** The bottom bar tabs: route, label, icon. */
 private val TABS = listOf(
@@ -97,7 +100,7 @@ fun TimeGateNavHost(openReport: Boolean = false, start: StartViewModel = hiltVie
 
 @Composable
 private fun Tabs(navController: NavHostController, current: String?) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+    NavigationBar(containerColor = Tg.colors.card) {
         TABS.forEach { (route, label, icon) ->
             NavigationBarItem(
                 selected = route == current,
@@ -144,8 +147,15 @@ private fun NavGraphBuilder.main(navController: NavHostController) {
     composable(FOCUS) { Locked { FocusScreen(hiltViewModel()) { navController.navigate(BEDTIME) } } }
     composable(BEDTIME) { Locked { BedtimeScreen(hiltViewModel()) { navController.popBackStack() } } }
     composable(SETTINGS) {
-        Locked { SettingsScreen({ navController.navigate(SETUP) }, { navController.navigate(REPORT) }) }
+        Locked {
+            SettingsScreen(
+                onSetupHealth = { navController.navigate(SETUP) },
+                onReport = { navController.navigate(REPORT) },
+                onHelp = { navController.navigate(HELP) }
+            )
+        }
     }
+    composable(HELP) { HelpScreen { navController.popBackStack() } }
     composable(REPORT) { ReportScreen(hiltViewModel()) { navController.popBackStack() } }
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -29,17 +30,19 @@ import com.timegate.app.feature.common.durationText
 import com.timegate.app.feature.common.timeText
 import com.timegate.app.feature.common.ui.GroupCard
 import com.timegate.app.feature.common.ui.ListRow
+import com.timegate.app.feature.common.ui.Loading
 import com.timegate.app.feature.common.ui.RowDivider
 import com.timegate.app.feature.common.ui.SectionLabel
 import com.timegate.app.feature.common.ui.StatTile
+import com.timegate.app.feature.common.ui.StatusPill
 import com.timegate.app.feature.common.ui.SwitchListRow
 import com.timegate.app.feature.common.ui.TgCard
 import com.timegate.app.feature.common.ui.TgPage
 import com.timegate.app.feature.common.ui.Tone
-import com.timegate.app.feature.common.ui.fg
 import com.timegate.app.feature.dashboard.statusText
 import com.timegate.app.feature.dashboard.statusTone
 import com.timegate.app.feature.group.GroupViewModel
+import com.timegate.app.ui.theme.Space
 import com.timegate.app.ui.theme.Tg
 import com.timegate.engine.enforce.INSTAGRAM
 import com.timegate.engine.stats.daySegments
@@ -55,7 +58,10 @@ fun AppDetailScreen(viewModel: OverviewViewModel, onBack: () -> Unit, onEdit: (S
     }
     val data = overview
     TgPage(data?.label(packageName).orEmpty(), onBack = onBack) {
-        if (data == null) return@TgPage
+        if (data == null) {
+            item { Loading() }
+            return@TgPage
+        }
         item { Header(data, packageName) }
         item { Tiles(data, packageName) }
         if (packageName == INSTAGRAM) item { MessagesOnly(hiltViewModel()) }
@@ -66,7 +72,10 @@ fun AppDetailScreen(viewModel: OverviewViewModel, onBack: () -> Unit, onEdit: (S
                 BarChart(
                     values = data.days.map { it.app(packageName)?.usage?.total ?: Duration.ZERO },
                     labels = data.days.map { dayText(it.date.dayOfWeek) },
-                    description = stringResource(R.string.chart_week)
+                    description = stringResource(R.string.chart_week),
+                    average = data.days.fold(Duration.ZERO) { sum, day ->
+                        sum + (day.app(packageName)?.usage?.total ?: Duration.ZERO)
+                    }.dividedBy(data.days.size.toLong())
                 )
             }
         }
@@ -106,11 +115,19 @@ private fun MessagesOnly(viewModel: GroupViewModel) {
 
 @Composable
 private fun Header(data: Overview, packageName: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        AppIcon(packageName, size = 60.dp)
-        Column {
-            val status = statusText(data, packageName).ifEmpty { stringResource(R.string.no_rule) }
-            Text(status, style = MaterialTheme.typography.bodyLarge, color = statusTone(data, packageName).fg())
+    Row(
+        Modifier.padding(horizontal = Space.xs, vertical = Space.s),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.l)
+    ) {
+        AppIcon(packageName, size = 56.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            val status = statusText(data, packageName)
+            if (status.isEmpty()) {
+                Text(stringResource(R.string.no_rule), color = Tg.colors.muted)
+            } else {
+                StatusPill(status, statusTone(data, packageName))
+            }
             data.rules[packageName]?.pendingFrom?.let {
                 val date = it.atZone(data.zone).toLocalDate()
                 Text(
@@ -145,15 +162,24 @@ private fun LazyListScope.details(data: Overview, packageName: String) {
         val today = data.days.last().app(packageName)
         val usage = today?.usage
         GroupCard {
-            ListRow(stringResource(R.string.counted_time, durationText(usage?.counted?.toMinutes() ?: 0)))
+            ValueRow(R.string.detail_counted, durationText(usage?.counted?.toMinutes() ?: 0))
             RowDivider()
-            ListRow(stringResource(R.string.gate_time, durationText(usage?.inOpenGate?.toMinutes() ?: 0)))
+            ValueRow(R.string.detail_gate, durationText(usage?.inOpenGate?.toMinutes() ?: 0))
             RowDivider()
-            ListRow(stringResource(R.string.launches, today?.launches ?: 0))
+            ValueRow(R.string.detail_opened, "${today?.launches ?: 0}")
             RowDivider()
-            ListRow(stringResource(R.string.notifications_count, data.today.notifications[packageName] ?: 0))
+            ValueRow(R.string.detail_notifications, "${data.today.notifications[packageName] ?: 0}")
         }
     }
+}
+
+/** A label on the left and its value on the right, so a column of values is easy to scan. */
+@Composable
+private fun ValueRow(label: Int, value: String) {
+    ListRow(
+        stringResource(label),
+        trailing = { Text(value, style = MaterialTheme.typography.titleMedium) }
+    )
 }
 
 @Composable

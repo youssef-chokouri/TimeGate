@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,9 +23,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,10 +40,11 @@ import com.timegate.app.feature.common.WEEK
 import com.timegate.app.feature.common.dayText
 import com.timegate.app.feature.common.durationText
 import com.timegate.app.feature.common.timeText
+import com.timegate.app.feature.common.ui.EmptyState
 import com.timegate.app.feature.common.ui.GroupCard
 import com.timegate.app.feature.common.ui.IconBadge
 import com.timegate.app.feature.common.ui.ListRow
-import com.timegate.app.feature.common.ui.Ring
+import com.timegate.app.feature.common.ui.Loading
 import com.timegate.app.feature.common.ui.RowDivider
 import com.timegate.app.feature.common.ui.SectionLabel
 import com.timegate.app.feature.common.ui.SegmentedChoice
@@ -84,52 +84,18 @@ fun DashboardScreen(viewModel: OverviewViewModel, onApp: (String) -> Unit) {
             SegmentedChoice(listOf(stringResource(R.string.today), stringResource(R.string.week)), tab) { tab = it }
         }
         if (data == null) {
-            item { Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() } }
+            item { Loading() }
         } else {
-            if (week) weekSummary(data) else todaySummary(data)
+            if (week) weekSummary(data) else todaySummary(data, onApp)
             topApps(data, week, onApp)
         }
     }
 }
 
-private fun LazyListScope.todaySummary(data: Overview) {
-    item {
-        val limit = data.rules.values.mapNotNull { it.rule.dailyLimit }.fold(Duration.ZERO, Duration::plus)
-        val counted = data.days.last().totals
-            .filter { data.rules[it.packageName]?.rule?.dailyLimit != null }
-            .fold(Duration.ZERO) { sum, app -> sum + app.usage.counted }
-        val progress = if (limit.isZero) null else counted.toMillis().toFloat() / limit.toMillis()
-        TgCard {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Ring(progress) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val total = durationText(data.days.last().total.toMinutes())
-                        Text(total, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(R.string.screen_time),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Tg.colors.muted
-                        )
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatLine(R.drawable.ic_phone, stringResource(R.string.unlocks, data.today.unlocks))
-                    StatLine(R.drawable.ic_block, stringResource(R.string.blocked_times, data.today.blocks))
-                    data.streak?.takeIf { it > 0 }?.let {
-                        StatLine(R.drawable.ic_fire, pluralStringResource(R.plurals.streak_days, it, it), Tone.WARN)
-                    }
-                }
-            }
-            if (!limit.isZero) {
-                val used = durationText(counted.toMinutes())
-                Text(
-                    stringResource(R.string.of_limits, used, durationText(limit.toMinutes())),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Tg.colors.muted
-                )
-            }
-        }
-    }
+private fun LazyListScope.todaySummary(data: Overview, onApp: (String) -> Unit) {
+    item { Hero(data) }
+    item { RightNow(data) }
+    nearLimit(data, onApp)
     item { Notifications(data.today.notifications.values.sum()) }
     item {
         TgCard {
@@ -159,15 +125,20 @@ private fun LazyListScope.weekSummary(data: Overview) {
                 StatLine(R.drawable.ic_phone, stringResource(R.string.unlocks, data.week.unlocks))
                 StatLine(R.drawable.ic_block, stringResource(R.string.blocked_times, data.week.blocks))
             }
-            BarChart(totals, data.days.map { dayText(it.date.dayOfWeek) }, stringResource(R.string.chart_week))
+            BarChart(
+                totals,
+                data.days.map { dayText(it.date.dayOfWeek) },
+                stringResource(R.string.chart_week),
+                average = average
+            )
         }
     }
 }
 
 @Composable
-private fun StatLine(icon: Int, text: String, tone: Tone = Tone.NEUTRAL) {
+internal fun StatLine(icon: Int, text: String, tint: Color = Tg.colors.muted) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(painterResource(icon), contentDescription = null, tint = tone.fg(), modifier = Modifier.size(18.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -201,7 +172,17 @@ private fun LazyListScope.topApps(data: Overview, week: Boolean, onApp: (String)
         .groupBy { it.packageName }
         .mapValues { (_, rows) -> rows.fold(Duration.ZERO) { sum, row -> sum + row.usage.total } }
         .entries.sortedByDescending { it.value }.take(TOP_APPS)
-    val max = used.firstOrNull()?.value?.toMillis()?.coerceAtLeast(1) ?: return
+    val max = used.firstOrNull()?.value?.toMillis()?.coerceAtLeast(1)
+    if (max == null) {
+        item {
+            EmptyState(
+                R.drawable.ic_hourglass,
+                stringResource(R.string.usage_empty_title),
+                stringResource(R.string.usage_empty_body)
+            )
+        }
+        return
+    }
     item { SectionLabel(stringResource(R.string.top_apps)) }
     item {
         GroupCard {
@@ -255,7 +236,7 @@ private fun AppUsageRow(data: Overview, packageName: String, time: Duration, sha
 fun statusText(data: Overview, packageName: String): String {
     val limit = data.rules[packageName]?.rule?.dailyLimit
     return when (val decision = data.decision(packageName)) {
-        is Decision.Block -> stringResource(R.string.status_blocked)
+        is Decision.Block -> stringResource(R.string.status_blocked, timeText(decision.until, data.zone))
         is Decision.Allow -> when {
             decision.inOpenGate ->
                 stringResource(R.string.status_gate_open, timeText(decision.validUntil, data.zone))
@@ -271,7 +252,7 @@ fun statusText(data: Overview, packageName: String): String {
     }
 }
 
-/** The color that goes with [statusText]: red blocked, green inside an Open Gate, violet a limit. */
+/** The color that goes with [statusText]: red blocked, green inside an Open Gate, teal a limit. */
 fun statusTone(data: Overview, packageName: String): Tone = when (val decision = data.decision(packageName)) {
     is Decision.Block -> Tone.CLOSED
     is Decision.Allow -> when {

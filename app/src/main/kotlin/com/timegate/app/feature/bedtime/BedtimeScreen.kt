@@ -1,5 +1,6 @@
 package com.timegate.app.feature.bedtime
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,9 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,9 +48,6 @@ import com.timegate.platform.device.GrantIntents
 
 private const val NIGHT_START = 23 * 60
 private const val NIGHT_END = 7 * 60
-private const val GLOW_X = 0.75f
-private const val GLOW_Y = 0.3f
-private const val GLOW_RADIUS = 0.7f
 
 @Composable
 fun BedtimeScreen(viewModel: BedtimeViewModel, onBack: () -> Unit) {
@@ -111,17 +106,12 @@ fun BedtimeScreen(viewModel: BedtimeViewModel, onBack: () -> Unit) {
 /** Night-sky card: start time, end time and hours of rest, and the main switch. */
 @Composable
 private fun NightCard(bedtime: Window?, onSwitch: (Boolean) -> Unit) {
-    val glow = MaterialTheme.colorScheme.primaryContainer
-    val card = Tg.colors.card
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 150.dp)
             .clip(MaterialTheme.shapes.medium)
-            .drawBehind {
-                val center = Offset(size.width * GLOW_X, size.height * GLOW_Y)
-                drawRect(Brush.radialGradient(listOf(glow, card), center, size.width * GLOW_RADIUS))
-            }
+            .background(MaterialTheme.colorScheme.primaryContainer)
             .padding(20.dp)
     ) {
         Icon(

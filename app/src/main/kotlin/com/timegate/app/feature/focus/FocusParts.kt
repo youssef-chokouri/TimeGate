@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,6 +33,7 @@ import com.timegate.app.feature.common.clockText
 import com.timegate.app.feature.common.daysText
 import com.timegate.app.feature.common.durationText
 import com.timegate.app.feature.common.timeText
+import com.timegate.app.feature.common.ui.ConfirmDialog
 import com.timegate.app.feature.common.ui.GroupCard
 import com.timegate.app.feature.common.ui.IconBadge
 import com.timegate.app.feature.common.ui.ListRow
@@ -71,12 +73,17 @@ internal fun QuickTiles(startFor: (Long) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(QUICK_SHORT, QUICK_LONG).forEach { minutes ->
             TgCard(Modifier.weight(1f), onClick = { startFor(minutes) }) {
-                IconBadge(R.drawable.ic_timer, Tone.PRIMARY)
-                Text(
-                    durationText(minutes),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    IconBadge(R.drawable.ic_timer, Tone.PRIMARY)
+                    Text(
+                        durationText(minutes),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
     }
@@ -84,6 +91,16 @@ internal fun QuickTiles(startFor: (Long) -> Unit) {
 
 @Composable
 internal fun Schedules(schedules: List<FocusSchedule>, onDelete: (Long) -> Unit, onAdd: () -> Unit) {
+    var deleting by remember { mutableStateOf<Long?>(null) }
+    deleting?.let { id ->
+        ConfirmDialog(
+            title = stringResource(R.string.confirm_schedule_title),
+            body = stringResource(R.string.confirm_schedule_body),
+            confirm = stringResource(R.string.action_delete),
+            onConfirm = { onDelete(id) },
+            onDismiss = { deleting = null }
+        )
+    }
     GroupCard {
         schedules.forEach { schedule ->
             val window = schedule.window
@@ -92,7 +109,7 @@ internal fun Schedules(schedules: List<FocusSchedule>, onDelete: (Long) -> Unit,
                 subtitle = daysText(window.days),
                 leading = { IconBadge(R.drawable.ic_timer, Tone.PRIMARY) },
                 trailing = {
-                    IconButton(onClick = { onDelete(schedule.id) }) {
+                    IconButton(onClick = { deleting = schedule.id }) {
                         Icon(
                             painterResource(R.drawable.ic_delete),
                             stringResource(R.string.action_delete),

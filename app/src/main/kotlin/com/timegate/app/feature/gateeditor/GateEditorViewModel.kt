@@ -67,7 +67,7 @@ class GateEditorViewModel @Inject constructor(
             val stored = rules.rule(packageName)
             val rule = stored?.rule ?: AppRule(packageName)
             mutableState.value = GateEditorUiState(
-                label = stored?.label ?: catalog.apps()[packageName] ?: packageName,
+                label = catalog.apps()[packageName] ?: stored?.label ?: packageName,
                 rule = rule,
                 existing = stored != null,
                 issues = validate(rule)

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Block, pause and widget colors, dark. -->
+<resources>
+    <color name="tg_bg">#0D1321</color>
+    <color name="tg_card">#151D2E</color>
+    <color name="tg_card2">#1E2839</color>
+    <color name="tg_text">#E8EDF5</color>
+    <color name="tg_muted">#98A4BA</color>
+    <color name="tg_primary">#5CC8BE</color>
+    <color name="tg_primary_light">#9FE3DB</color>
+    <color name="tg_on_primary">#05211E</color>
+    <color name="tg_closed">#FF8B80</color>
+    <color name="tg_closed_soft">#3A1D24</color>
+    <color name="tg_primary_soft">#133A3D</color>
+</resources>

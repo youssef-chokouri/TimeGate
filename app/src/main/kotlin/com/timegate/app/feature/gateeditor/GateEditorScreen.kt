@@ -40,6 +40,7 @@ import com.timegate.app.feature.common.dayText
 import com.timegate.app.feature.common.daysText
 import com.timegate.app.feature.common.durationText
 import com.timegate.app.feature.common.timeText
+import com.timegate.app.feature.common.ui.ConfirmDialog
 import com.timegate.app.feature.common.ui.GroupCard
 import com.timegate.app.feature.common.ui.IconBadge
 import com.timegate.app.feature.common.ui.ListRow
@@ -70,6 +71,7 @@ private val WARN_CHOICES = listOf(1L, 5L, 10L, 15L)
 fun GateEditorScreen(viewModel: GateEditorViewModel, onClose: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var removing by rememberSaveable { mutableStateOf(false) }
     TgPage(
         stringResource(R.string.editor_title, state.label),
         onBack = onClose,
@@ -93,12 +95,21 @@ fun GateEditorScreen(viewModel: GateEditorViewModel, onClose: () -> Unit) {
         if (state.existing) {
             item {
                 TextButton(
-                    onClick = viewModel::remove,
+                    onClick = { removing = true },
                     colors = ButtonDefaults.textButtonColors(contentColor = Tg.colors.closed),
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(stringResource(R.string.action_remove_rule)) }
             }
         }
+    }
+    if (removing) {
+        ConfirmDialog(
+            title = stringResource(R.string.confirm_remove_title, state.label),
+            body = stringResource(R.string.confirm_remove_body),
+            confirm = stringResource(R.string.action_remove),
+            onConfirm = viewModel::remove,
+            onDismiss = { removing = false }
+        )
     }
     val gate = state.rule?.gates?.firstOrNull { it.id == editing }
     if (gate != null) GateSheet(gate, viewModel::change) { editing = null }

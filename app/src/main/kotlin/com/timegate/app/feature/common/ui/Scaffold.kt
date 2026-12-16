@@ -10,10 +10,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,14 +24,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.timegate.app.R
+import com.timegate.app.ui.theme.Space
 import com.timegate.app.ui.theme.Tg
 
-private val EDGE = 12.dp
+private val EDGE = Space.edge
 private val BOTTOM_SPACE = 32.dp
 
 /**
  * A One UI style page: a big title that shrinks into the top bar on scroll, then a list of cards.
- * [subtitle] is a small muted line under the big title. [spacing] is the gap between list items.
+ * [subtitle] is a small muted line under the title, in line with it. [spacing] is the gap between list items.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,14 +44,20 @@ fun TgPage(
     spacing: Dp = 8.dp,
     content: LazyListScope.() -> Unit
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val background = MaterialTheme.colorScheme.background
+    val colors = TopAppBarDefaults.topAppBarColors(
+        containerColor = background,
+        scrolledContainerColor = Tg.colors.card
+    )
+    // One compact bar on every page: a big title area only adds empty space above the content.
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    val style = if (onBack == null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = background,
         topBar = {
-            LargeTopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            TopAppBar(
+                title = { Text(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
@@ -59,10 +66,7 @@ fun TgPage(
                     }
                 },
                 actions = actions,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = background,
-                    scrolledContainerColor = background
-                ),
+                colors = colors,
                 scrollBehavior = scroll
             )
         }
@@ -83,7 +87,7 @@ fun TgPage(
                         subtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Tg.colors.muted,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                        modifier = Modifier.padding(bottom = Space.s)
                     )
                 }
             }
@@ -99,6 +103,6 @@ fun SectionLabel(text: String) {
         text,
         style = MaterialTheme.typography.labelMedium,
         color = Tg.colors.muted,
-        modifier = Modifier.padding(start = 6.dp, top = 10.dp, bottom = 2.dp)
+        modifier = Modifier.padding(start = Space.xs, top = Space.m, bottom = Space.xs)
     )
 }

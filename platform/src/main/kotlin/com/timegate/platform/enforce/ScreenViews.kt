@@ -78,7 +78,7 @@ internal fun LinearLayout.card(value: String): TextView = TextView(context).also
     addView(it, gapParams(MATCH_PARENT).apply { topMargin = context.dp(GAP_DP * 2) })
 }
 
-/** A full-width round button: violet when [primary], else on a dark card. */
+/** A full-width round button: teal when [primary], else on a card. */
 internal fun LinearLayout.button(value: String, primary: Boolean, onClick: () -> Unit): Button =
     pill(value, primary, onClick).also { addView(it, gapParams(MATCH_PARENT)) }
 

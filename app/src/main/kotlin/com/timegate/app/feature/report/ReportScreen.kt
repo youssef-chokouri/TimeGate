@@ -1,11 +1,7 @@
 package com.timegate.app.feature.report
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +22,7 @@ import com.timegate.app.feature.common.durationText
 import com.timegate.app.feature.common.shortDateText
 import com.timegate.app.feature.common.ui.GroupCard
 import com.timegate.app.feature.common.ui.ListRow
+import com.timegate.app.feature.common.ui.Loading
 import com.timegate.app.feature.common.ui.RowDivider
 import com.timegate.app.feature.common.ui.SectionLabel
 import com.timegate.app.feature.common.ui.StatTile
@@ -49,7 +46,7 @@ fun ReportScreen(viewModel: ReportViewModel, onBack: () -> Unit) {
     }
     TgPage(stringResource(R.string.report_title), range, onBack) {
         if (data == null) {
-            item { Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() } }
+            item { Loading() }
             return@TgPage
         }
         val report = data.report
@@ -66,7 +63,8 @@ fun ReportScreen(viewModel: ReportViewModel, onBack: () -> Unit) {
                     days.map { it.time },
                     days.map { dayLetter(it.date.dayOfWeek) },
                     stringResource(R.string.report_title),
-                    highlight = best?.let(days::indexOf) ?: days.lastIndex
+                    highlight = best?.let(days::indexOf) ?: days.lastIndex,
+                    average = report.total.dividedBy(days.size.coerceAtLeast(1).toLong())
                 )
             }
         }
