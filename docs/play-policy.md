@@ -11,7 +11,9 @@ TimeGate is sideloaded and not on Google Play. These texts are ready if that cha
 > close an app when the user's own time limit or closed time window is reached. It does not read screen
 > content, keystrokes, or personal data, and no data leaves the device.
 
-Service configuration: `typeWindowStateChanged` only, `canRetrieveWindowContent="false"`.
+Service configuration: window state, content and scroll events, `canRetrieveWindowContent="true"`. Content is
+read only for Instagram with "Messages only" on (view ids, selected tab, reel position; never text). The texts
+in this file written before that feature must be revised before any store release.
 
 ### Review video (to record)
 

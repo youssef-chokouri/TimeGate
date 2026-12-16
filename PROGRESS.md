@@ -122,3 +122,8 @@ Design: `docs/superpowers/specs/` (redesign design doc). Plan: `docs/superpowers
 - [x] Big widget (ring, left, streak, top apps, next gate), small widget (bar), notification icon.
 - [x] Review follow-ups: timed focus ends at its own end time, also past midnight (manual focus now stores its midnight end); best day skips zero days; widget "left" uses the tighter of own limits and group limit; no breaks on the Focus page in strict mode; PIN sheet scrolls in landscape and the Settings sheets survive a rotation; overlay buttons grow with big fonts; screen reader text for PIN dots, the gate dial and the pause "ready" moment.
 - Known gaps: the PIN being typed is lost on rotation (kept out of saved state on purpose). Digits typed while a PIN check runs are ignored. Ending focus by hand is still allowed in strict mode. Widgets have no preview image in the picker (it shows the app icon). Light-mode screenshots were not taken for the block, pause and widgets (they are always dark). The backup password field still uses the deprecated transformation.
+
+## Phase 10 — Instagram "Messages only"
+- [x] Switch on Instagram's app page, engine rule, screen watcher in the accessibility service.
+- Known gaps: not in backups; without the accessibility service it does nothing and limits block all of Instagram;
+  profile pages are reachable when no limit is used up; depends on Instagram 457 view ids.

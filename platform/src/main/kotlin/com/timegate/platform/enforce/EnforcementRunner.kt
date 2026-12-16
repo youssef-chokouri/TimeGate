@@ -31,7 +31,9 @@ internal class EnforcementRunner(
     private val scope: CoroutineScope,
     private val show: (BlockedApp) -> Unit,
     private val showPause: (String) -> Unit,
-    private val clear: () -> Unit
+    private val clear: () -> Unit,
+    /** Set only by a caller that can read the screen: the apps to keep on their messages pages. */
+    private val lockToMessages: ((Set<String>) -> Unit)? = null
 ) {
     private val host = context.applicationContext as TimeGateHost
     private val homePackages: Set<String> by lazy {
@@ -88,7 +90,8 @@ internal class EnforcementRunner(
     }
 
     private suspend fun runCheck(foreground: String?) {
-        val result = host.enforcer.check(foreground, homePackages)
+        val result = host.enforcer.check(foreground, homePackages, lockToMessages != null)
+        lockToMessages?.invoke(result.messagesLocked)
         result.warnings.forEach(::warn)
         present(result, foreground)
         timer?.cancel()

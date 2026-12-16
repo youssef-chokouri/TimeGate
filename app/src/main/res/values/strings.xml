@@ -50,7 +50,7 @@
     <string name="step_autostart_why">This phone maker stops apps in the background unless you allow it.</string>
 
     <string name="disclosure_title">Why TimeGate needs accessibility</string>
-    <string name="disclosure_body">TimeGate uses the accessibility service to see which app is on screen, so it can close that app when your limit is reached or its gate is closed. It does not read what you type or see, and nothing leaves your phone.\n\nIf the switch is greyed out, open App info, then the menu, then \"Allow restricted settings\".</string>
+    <string name="disclosure_body">TimeGate uses the accessibility service to see which app is on screen, so it can close that app when your limit is reached or its gate is closed. Only if you turn on Instagram \"Messages only\", it also checks which Instagram page is open. It does not save what you type or see, and nothing leaves your phone.\n\nIf the switch is greyed out, open App info, then the menu, then \"Allow restricted settings\".</string>
 
     <string name="oem_xiaomi">1. Turn on Autostart for TimeGate.\n2. In App info, set Battery saver to \"No restrictions\".\n3. In Recents, lock TimeGate.</string>
     <string name="oem_samsung">1. Open Settings, then Battery, then Background usage limits.\n2. Add TimeGate to \"Never sleeping apps\".</string>
@@ -220,6 +220,9 @@
     <string name="backup_saved">Backup saved.</string>
     <string name="backup_restored">Backup restored.</string>
     <string name="backup_failed">That did not work. Check the password and the file.</string>
+
+    <string name="messages_only">Messages only</string>
+    <string name="messages_only_help">Feed, Reels and Explore send you back to your chats. A used-up limit or a Closed Gate still lets you chat. Needs the accessibility service.</string>
 
     <string name="group_title">Group and pause</string>
     <string name="group_shared_title">Shared daily limit for the group</string>

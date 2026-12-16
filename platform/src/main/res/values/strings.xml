@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_label">TimeGate</string>
-    <string name="accessibility_description">TimeGate detects which app is on screen and closes it when your own limit is reached or its gate is closed. It does not read what you type or see.</string>
+    <string name="accessibility_description">TimeGate detects which app is on screen and closes it when your own limit is reached or its gate is closed. For Instagram \"Messages only\" it also checks which Instagram page is open. It saves nothing you type or see.</string>
 
     <string name="block_quota_title">Daily limit reached</string>
     <string name="block_quota_opens">You\'ve used your time for %1$s. Gate opens at %2$s.</string>

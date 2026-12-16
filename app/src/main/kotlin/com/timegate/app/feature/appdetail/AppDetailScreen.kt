@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.timegate.app.R
@@ -31,13 +32,16 @@ import com.timegate.app.feature.common.ui.ListRow
 import com.timegate.app.feature.common.ui.RowDivider
 import com.timegate.app.feature.common.ui.SectionLabel
 import com.timegate.app.feature.common.ui.StatTile
+import com.timegate.app.feature.common.ui.SwitchListRow
 import com.timegate.app.feature.common.ui.TgCard
 import com.timegate.app.feature.common.ui.TgPage
 import com.timegate.app.feature.common.ui.Tone
 import com.timegate.app.feature.common.ui.fg
 import com.timegate.app.feature.dashboard.statusText
 import com.timegate.app.feature.dashboard.statusTone
+import com.timegate.app.feature.group.GroupViewModel
 import com.timegate.app.ui.theme.Tg
+import com.timegate.engine.enforce.INSTAGRAM
 import com.timegate.engine.stats.daySegments
 import java.time.Duration
 
@@ -54,6 +58,7 @@ fun AppDetailScreen(viewModel: OverviewViewModel, onBack: () -> Unit, onEdit: (S
         if (data == null) return@TgPage
         item { Header(data, packageName) }
         item { Tiles(data, packageName) }
+        if (packageName == INSTAGRAM) item { MessagesOnly(hiltViewModel()) }
         details(data, packageName)
         item {
             TgCard {
@@ -82,6 +87,20 @@ fun AppDetailScreen(viewModel: OverviewViewModel, onBack: () -> Unit, onEdit: (S
                 Text(stringResource(R.string.action_edit_rules))
             }
         }
+    }
+}
+
+@Composable
+private fun MessagesOnly(viewModel: GroupViewModel) {
+    val settings by viewModel.state.collectAsStateWithLifecycle()
+    val wanted = settings.copy(instaMessagesOnly = !settings.instaMessagesOnly)
+    GroupCard {
+        SwitchListRow(
+            stringResource(R.string.messages_only),
+            checked = settings.instaMessagesOnly,
+            subtitle = stringResource(R.string.messages_only_help),
+            enabled = viewModel.allowed(settings, wanted)
+        ) { on -> viewModel.change { it.copy(instaMessagesOnly = on) } }
     }
 }
 

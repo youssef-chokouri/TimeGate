@@ -45,7 +45,9 @@ data class Settings(
     val homeZone: String? = null,
     val pauseApps: Set<String> = emptySet(),
     val groupApps: Set<String> = emptySet(),
-    val groupLimit: Duration? = null
+    val groupLimit: Duration? = null,
+    /** Instagram: only direct messages can be used. */
+    val instaMessagesOnly: Boolean = false
 ) {
     /** Null until there are apps and a limit. */
     fun group(): GroupLimit? = groupLimit?.takeIf { groupApps.isNotEmpty() }?.let { GroupLimit(groupApps, it) }
@@ -88,7 +90,8 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         homeZone = stored[HOME_ZONE],
         pauseApps = stored[PAUSE_APPS].orEmpty(),
         groupApps = stored[GROUP_APPS].orEmpty(),
-        groupLimit = stored[GROUP_MINUTES]?.let(Duration::ofMinutes)
+        groupLimit = stored[GROUP_MINUTES]?.let(Duration::ofMinutes),
+        instaMessagesOnly = stored[INSTA_MESSAGES_ONLY] == true
     )
 
     private fun write(stored: MutablePreferences, settings: Settings) {
@@ -112,6 +115,7 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         stored[PAUSE_APPS] = settings.pauseApps
         stored[GROUP_APPS] = settings.groupApps
         stored.put(GROUP_MINUTES, settings.groupLimit?.toMinutes())
+        stored[INSTA_MESSAGES_ONLY] = settings.instaMessagesOnly
     }
 
     private fun <T> MutablePreferences.put(key: Preferences.Key<T>, value: T?) {
@@ -145,5 +149,6 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         val PAUSE_APPS = stringSetPreferencesKey("pause_apps")
         val GROUP_APPS = stringSetPreferencesKey("group_apps")
         val GROUP_MINUTES = longPreferencesKey("group_minutes")
+        val INSTA_MESSAGES_ONLY = booleanPreferencesKey("insta_messages_only")
     }
 }

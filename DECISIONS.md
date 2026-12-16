@@ -74,3 +74,10 @@
 | 2026-12-15 | Detekt `LongParameterList` on Composables. | Suppressed on Composable functions only. | Compose functions take many small parameters by design. |
 | 2026-12-15 | Editing files with PowerShell `Get-Content`/`Set-Content`. | Never. Use the Edit tool, sed or perl. | It added a BOM and broke encoding in project files. |
 | 2026-12-15 | Widget ring drawable. | Rotate drawable with equal from and to degrees (270). | A rotate drawable also follows the progress level, so the arc started at the bottom. |
+
+## Instagram "Messages only" (2026-12-16)
+- Asked by the user. Feed, Reels and Explore jump to the messages tab; a reel opened from a chat stays, swiping goes back.
+- A used-up limit or Closed Gate keeps messages usable. Focus and bedtime block the whole app.
+- The accessibility service now reads window content (view ids only, Instagram only). PLAN had it off.
+- Rejected: block screen on Reels/feed (the user chose the jump).
+- Strict mode refuses turning it on or off.

@@ -32,7 +32,9 @@ class GroupViewModel @Inject constructor(
     /** In strict mode a change that loosens something is not possible. */
     fun allowed(old: Settings, new: Settings): Boolean = !old.strictAt(clock.instant()) ||
         !isLoosening(old.group(), new.group()) &&
-        new.pauseApps.containsAll(old.pauseApps)
+        new.pauseApps.containsAll(old.pauseApps) &&
+        // Off loosens the feed, on loosens a used-up limit: neither is allowed.
+        new.instaMessagesOnly == old.instaMessagesOnly
 
     fun change(edit: (Settings) -> Settings) {
         viewModelScope.launch {

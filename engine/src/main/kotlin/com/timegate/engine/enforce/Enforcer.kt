@@ -57,11 +57,21 @@ data class CheckResult(
     val warnings: List<Warning>,
     val nextCheckAt: Instant?,
     /** The app on screen that must show its countdown first. */
-    val pause: String? = null
+    val pause: String? = null,
+    /** Out of time or gate closed, but still open for messages. */
+    val messagesLocked: Set<String> = emptySet()
 )
 
 // Reaches back far enough for an overnight gate's cap and for a session that is still running.
 private val LOOK_BACK = Duration.ofDays(1)
+
+// Focus and bedtime are not here: they block messages too.
+private val LIMIT_REASONS = setOf(
+    BlockReason.CLOSED_GATE,
+    BlockReason.GATE_CAP_REACHED,
+    BlockReason.QUOTA_REACHED,
+    BlockReason.GROUP_LIMIT_REACHED
+)
 
 /** What one check decides with. */
 private data class Context(
@@ -89,50 +99,56 @@ class Enforcer(
     /**
      * [foreground] is the app just shown, if known. Apps with a running session are checked too
      * (split screen). Nothing is checked while [foreground] is in [homePackages].
+     * [canLimitScreens] is true when the caller can keep an app on its messages pages.
      */
-    suspend fun check(foreground: String?, homePackages: Set<String>): CheckResult = mutex.withLock {
-        if (foreground != null && foreground in homePackages) {
-            return@withLock CheckResult(emptyList(), emptyList(), null)
-        }
-        refresh()
-        val now = clock.instant()
-        val modes = store.modes()
-        val zoneId = modes.homeZone ?: zone()
-        val today = quotaDay(now.atZone(zoneId).toLocalDate(), zoneId)
-        val sessions = store.sessions(today.start - LOOK_BACK, today.end)
-        val running = sessions.filter { it.end == null }.map { it.packageName }
-        val rules = store.rules().associateBy { it.packageName }
-
-        val context = Context(modes, rules, sessions, today, now, zoneId)
-        val blocked = mutableListOf<BlockedApp>()
-        val warnings = mutableListOf<Warning>()
-        val nextChecks = mutableListOf<Instant>()
-        for (packageName in (listOfNotNull(foreground) + running).distinct()) {
-            val inGroup = modes.group?.apps?.contains(packageName) == true
-            // A group member needs no rule of its own to be limited.
-            val rule = rules[packageName] ?: AppRule(packageName).takeIf { inGroup }
-            if (rule == null && packageName !in modes.focusApps) continue
-            nextPauseChange(modes, now, zoneId)?.let(nextChecks::add)
-            when (val decision = decide(packageName, rule, context)) {
-                is Decision.Block -> {
-                    logBlock(packageName, decision, now)
-                    blocked += blockedApp(packageName, rule, decision, context)
-                    nextChecks += decision.until
-                }
-
-                is Decision.Allow -> {
-                    blockedUntil.remove(packageName)
-                    warning(packageName, decision, now)?.let(warnings::add)
-                    val warnAt = decision.warnAt
-                    nextChecks += if (warnAt != null && warnAt > now) warnAt else decision.validUntil
-                }
-
-                null -> blockedUntil.remove(packageName)
+    suspend fun check(foreground: String?, homePackages: Set<String>, canLimitScreens: Boolean = false): CheckResult =
+        mutex.withLock {
+            if (foreground != null && foreground in homePackages) {
+                return@withLock CheckResult(emptyList(), emptyList(), null)
             }
+            refresh()
+            val now = clock.instant()
+            val modes = store.modes()
+            val zoneId = modes.homeZone ?: zone()
+            val today = quotaDay(now.atZone(zoneId).toLocalDate(), zoneId)
+            val sessions = store.sessions(today.start - LOOK_BACK, today.end)
+            val running = sessions.filter { it.end == null }.map { it.packageName }
+            val rules = store.rules().associateBy { it.packageName }
+
+            val context = Context(modes, rules, sessions, today, now, zoneId)
+            val blocked = mutableListOf<BlockedApp>()
+            val warnings = mutableListOf<Warning>()
+            val nextChecks = mutableListOf<Instant>()
+            for (packageName in (listOfNotNull(foreground) + running).distinct()) {
+                val inGroup = modes.group?.apps?.contains(packageName) == true
+                // A group member needs no rule of its own to be limited.
+                val rule = rules[packageName] ?: AppRule(packageName).takeIf { inGroup }
+                if (rule == null && packageName !in modes.focusApps) continue
+                nextPauseChange(modes, now, zoneId)?.let(nextChecks::add)
+                when (val decision = decide(packageName, rule, context)) {
+                    is Decision.Block -> {
+                        logBlock(packageName, decision, now)
+                        blocked += blockedApp(packageName, rule, decision, context)
+                        nextChecks += decision.until
+                    }
+
+                    is Decision.Allow -> {
+                        blockedUntil.remove(packageName)
+                        warning(packageName, decision, now)?.let(warnings::add)
+                        val warnAt = decision.warnAt
+                        nextChecks += if (warnAt != null && warnAt > now) warnAt else decision.validUntil
+                    }
+
+                    null -> blockedUntil.remove(packageName)
+                }
+            }
+            val pause = foreground?.takeIf { pauseDue(it, blocked, context) }
+            val (locked, covered) = blocked.partition { keepsMessages(it, modes, canLimitScreens) }
+            CheckResult(covered, warnings, nextChecks.minOrNull(), pause, locked.map { it.packageName }.toSet())
         }
-        val pause = foreground?.takeIf { pauseDue(it, blocked, context) }
-        CheckResult(blocked, warnings, nextChecks.minOrNull(), pause)
-    }
+
+    private fun keepsMessages(app: BlockedApp, modes: Modes, canLimitScreens: Boolean): Boolean =
+        canLimitScreens && app.packageName in modes.messagesOnly && app.block.reason in LIMIT_REASONS
 
     private fun pauseDue(packageName: String, blocked: List<BlockedApp>, context: Context): Boolean =
         packageName in context.modes.pauseApps &&

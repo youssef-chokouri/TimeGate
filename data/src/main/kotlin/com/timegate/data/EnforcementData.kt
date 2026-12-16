@@ -1,6 +1,7 @@
 package com.timegate.data
 
 import com.timegate.engine.enforce.EnforcementStore
+import com.timegate.engine.enforce.INSTAGRAM
 import com.timegate.engine.mode.Modes
 import java.time.Clock
 import java.time.DateTimeException
@@ -28,6 +29,7 @@ class EnforcementData(
             bedtime = current.bedtime,
             group = current.group(),
             pauseApps = current.pauseApps,
+            messagesOnly = if (current.instaMessagesOnly) setOf(INSTAGRAM) else emptySet(),
             // A zone set by hand could restart the day, so strict mode keeps the old one.
             homeZone = current.homeZone?.takeIf { strict && !autoZone() }?.let(::zoneOrNull)
         )

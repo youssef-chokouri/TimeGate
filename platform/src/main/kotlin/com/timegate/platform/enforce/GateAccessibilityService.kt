@@ -7,6 +7,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import com.timegate.engine.enforce.BlockedApp
+import com.timegate.engine.enforce.INSTAGRAM
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 
@@ -14,7 +15,10 @@ import kotlinx.coroutines.cancel
 class GateAccessibilityService : AccessibilityService() {
     private val scope = MainScope()
     private var overlay: View? = null
-    private val runner by lazy { EnforcementRunner(this, scope, ::block, ::pause, ::removeOverlay) }
+    private val screens by lazy { InstagramScreens(this, scope) }
+    private val runner by lazy {
+        EnforcementRunner(this, scope, ::block, ::pause, ::removeOverlay, screens::lock)
+    }
 
     override fun onServiceConnected() {
         isConnected = true
@@ -28,7 +32,9 @@ class GateAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val packageName = event.packageName?.toString() ?: return
         // Our own block screen also sends window events.
-        if (packageName != applicationContext.packageName) runner.onForeground(packageName)
+        if (packageName == applicationContext.packageName) return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) runner.onForeground(packageName)
+        if (packageName == INSTAGRAM) screens.onEvent(event)
     }
 
     override fun onInterrupt() = Unit

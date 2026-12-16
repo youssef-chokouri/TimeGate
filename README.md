@@ -14,6 +14,7 @@ Made for personal use and installed by hand (sideload). It is not on Google Play
 | Closed Gate | A time window when the app is blocked, even with time left. |
 | Extra time | 1, 5 or 10 minutes, once per app per day. |
 | Group limit | Several apps share one daily limit. |
+| Messages only | Instagram: only direct messages. Feed, Reels and Explore send you back. |
 | Pause screen | Wait 10 seconds before an app opens. |
 | Focus | Pause chosen apps now or on a schedule, with breaks. |
 | Bedtime | Pause apps at night, with optional Do Not Disturb and grayscale. |
@@ -114,6 +115,8 @@ Rules for contributors are in [CLAUDE.md](CLAUDE.md).
 - No "start when charging" for bedtime.
 - The PIN being typed is cleared when the screen rotates.
 - English only.
+- "Messages only" is for Instagram, needs the accessibility service, and can stop working when Instagram
+  changes its screens. It is not saved in backups.
 
 ## Documents
 

@@ -39,7 +39,9 @@ data class Modes(
     val homeZone: ZoneId? = null,
     val group: GroupLimit? = null,
     /** Apps that show a countdown before they open. */
-    val pauseApps: Set<String> = emptySet()
+    val pauseApps: Set<String> = emptySet(),
+    /** Instead of a full block, a used-up limit or closed gate keeps these on their messages pages. */
+    val messagesOnly: Set<String> = emptySet()
 )
 
 /** Clock length of [window]; an end at or before the start is on the next day. DST is not looked at. */
