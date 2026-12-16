@@ -26,6 +26,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
+private const val HOME_PKG = "com.test.launcher"
+
 private class MutableClock(var now: Instant) : Clock() {
     override fun getZone(): ZoneId = PARIS
     override fun withZone(zone: ZoneId): Clock = this
@@ -83,6 +85,36 @@ class EnforcerTest {
         val result = newEnforcer(store, MutableClock(local(DAY, 21, 30))).check(PKG, setOf(PKG))
         assertEquals(CheckResult(emptyList(), emptyList(), null), result)
         assertEquals(emptyList(), store.logged)
+    }
+
+    @Test
+    fun `a home foreground still blocks an app with a running session that is over its limit`() = blocking {
+        val store = FakeStore(listOf(rule().copy(packageName = OTHER_PKG)))
+        store.stored += session(local(DAY, 9), null, OTHER_PKG)
+        val result = newEnforcer(store, MutableClock(local(DAY, 10))).check(HOME_PKG, setOf(HOME_PKG))
+        assertEquals(
+            CheckResult(
+                blocked = listOf(
+                    BlockedApp(
+                        OTHER_PKG,
+                        Decision.Block(BlockReason.QUOTA_REACHED, local(DAY, 19), local(DAY, 19)),
+                        canAddTime = true
+                    )
+                ),
+                warnings = emptyList(),
+                nextCheckAt = local(DAY, 19)
+            ),
+            result
+        )
+        assertEquals(listOf(Logged(OTHER_PKG, local(DAY, 10), EnforcementAction.BLOCK, null)), store.logged)
+    }
+
+    @Test
+    fun `a home foreground still sets nextCheckAt for an app with a running session under its limit`() = blocking {
+        val store = FakeStore(listOf(rule().copy(packageName = OTHER_PKG)))
+        store.stored += session(local(DAY, 10), null, OTHER_PKG)
+        val result = newEnforcer(store, MutableClock(local(DAY, 10))).check(HOME_PKG, setOf(HOME_PKG))
+        assertEquals(CheckResult(emptyList(), emptyList(), local(DAY, 10, 55)), result)
     }
 
     @Test

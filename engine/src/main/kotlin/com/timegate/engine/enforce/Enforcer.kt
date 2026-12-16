@@ -98,14 +98,14 @@ class Enforcer(
 
     /**
      * [foreground] is the app just shown, if known. Apps with a running session are checked too
-     * (split screen). Nothing is checked while [foreground] is in [homePackages].
+     * (split screen). A [foreground] in [homePackages] is not checked itself.
      * [canLimitScreens] is true when the caller can keep an app on its messages pages.
      */
     suspend fun check(foreground: String?, homePackages: Set<String>, canLimitScreens: Boolean = false): CheckResult =
         mutex.withLock {
-            if (foreground != null && foreground in homePackages) {
-                return@withLock CheckResult(emptyList(), emptyList(), null)
-            }
+            // Launchers send late window events while another app is still on screen, so running apps
+            // are checked anyway; only the home screen itself is not.
+            val shown = foreground?.takeIf { it !in homePackages }
             refresh()
             val now = clock.instant()
             val modes = store.modes()
@@ -119,7 +119,7 @@ class Enforcer(
             val blocked = mutableListOf<BlockedApp>()
             val warnings = mutableListOf<Warning>()
             val nextChecks = mutableListOf<Instant>()
-            for (packageName in (listOfNotNull(foreground) + running).distinct()) {
+            for (packageName in (listOfNotNull(shown) + running).distinct()) {
                 val inGroup = modes.group?.apps?.contains(packageName) == true
                 // A group member needs no rule of its own to be limited.
                 val rule = rules[packageName] ?: AppRule(packageName).takeIf { inGroup }
@@ -142,7 +142,7 @@ class Enforcer(
                     null -> blockedUntil.remove(packageName)
                 }
             }
-            val pause = foreground?.takeIf { pauseDue(it, blocked, context) }
+            val pause = shown?.takeIf { pauseDue(it, blocked, context) }
             val (locked, covered) = blocked.partition { keepsMessages(it, modes, canLimitScreens) }
             CheckResult(covered, warnings, nextChecks.minOrNull(), pause, locked.map { it.packageName }.toSet())
         }
