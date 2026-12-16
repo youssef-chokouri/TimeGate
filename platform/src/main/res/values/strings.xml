@@ -4,9 +4,9 @@
     <string name="accessibility_description">TimeGate detects which app is on screen and closes it when your own limit is reached or its gate is closed. For Instagram \"Messages only\" it also checks which Instagram page is open. It saves nothing you type or see.</string>
 
     <string name="block_quota_title">Daily limit reached</string>
-    <string name="block_quota_opens">You\'ve used your time for %1$s. Gate opens at %2$s.</string>
+    <string name="block_quota_opens">You\'ve used your time for %1$s. Gate opens %2$s.</string>
     <string name="block_quota_unlocks">You\'ve used your time for %1$s. It unlocks %2$s.</string>
-    <string name="block_closed_title">Gate closed — opens at %1$s</string>
+    <string name="block_closed_title">Gate closed — opens %1$s</string>
     <string name="block_closed_body">%1$s is closed until %2$s.</string>
     <string name="block_cap_title">Gate time used up</string>
     <string name="block_cap_body">You\'ve used all the gate time for %1$s. Blocked until %2$s.</string>
@@ -52,7 +52,7 @@
     <string name="monitor_body">Turn on the accessibility service to block apps faster.</string>
 
     <string name="block_group_title">Shared limit reached</string>
-    <string name="block_group_body">Your group of apps has no time left. %1$s unlocks at %2$s.</string>
+    <string name="block_group_body">Your group of apps has no time left. %1$s unlocks %2$s.</string>
     <string name="pause_title">Take a breath</string>
     <string name="pause_body">Do you really want to open %1$s?</string>
     <string name="pause_ready">You can open %1$s now</string>
