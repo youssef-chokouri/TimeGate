@@ -48,8 +48,8 @@ class GroupViewModel @Inject constructor(
     fun allowed(old: Settings, new: Settings): Boolean = !old.strictAt(clock.instant()) ||
         !isLoosening(old.groupLimits(), new.groupLimits()) &&
         new.pauseApps.containsAll(old.pauseApps) &&
-        // Off loosens the feed, on loosens a used-up limit: neither is allowed.
-        new.instaMessagesOnly == old.instaMessagesOnly
+        // On keeps chats usable after a limit: the owner allows that in strict mode. Off would open the feed.
+        (new.instaMessagesOnly || !old.instaMessagesOnly)
 
     fun change(edit: (Settings) -> Settings) {
         viewModelScope.launch {

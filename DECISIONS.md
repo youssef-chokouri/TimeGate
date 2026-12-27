@@ -91,4 +91,4 @@
 - A used-up limit or Closed Gate keeps messages usable. Focus and bedtime block the whole app.
 - The accessibility service now reads window content (view ids only, Instagram only). PLAN had it off.
 - Rejected: block screen on Reels/feed (the user chose the jump).
-- Strict mode refuses turning it on or off.
+- Strict mode allows turning it on (the owner wants chats to stay usable, 2026-12-27) and refuses turning it off (that opens the feed again).
