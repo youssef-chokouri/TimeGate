@@ -69,7 +69,8 @@ class BackupRepository(private val database: TimeGateDatabase, private val setti
                 // Where the single group of older versions was; groups now have their own rows.
                 "",
                 "",
-                current.instaMessagesOnly
+                current.instaMessagesOnly,
+                current.ytShortsOnly
             )
         )
         add(listOf(END))
@@ -173,11 +174,13 @@ private fun groupAndPause(fields: List<String>, groupRows: List<List<String>>?):
     val legacy = names(group).takeIf { it.isNotEmpty() }?.let { listOf(AppGroup("", it, minutesOf(minutes))) }
     val groups = groupRows?.map { (limit, apps, name) -> AppGroup(name, names(apps), minutesOf(limit)) }
     val messagesOnly = fields.getOrNull(GROUP_FIELDS)?.toBooleanStrict()
+    val shortsOnly = fields.getOrNull(GROUP_FIELDS + 1)?.toBooleanStrict()
     return {
         it.copy(
             pauseApps = names(pause),
             groups = groups ?: legacy.orEmpty(),
-            instaMessagesOnly = messagesOnly ?: it.instaMessagesOnly
+            instaMessagesOnly = messagesOnly ?: it.instaMessagesOnly,
+            ytShortsOnly = shortsOnly ?: it.ytShortsOnly
         )
     }
 }

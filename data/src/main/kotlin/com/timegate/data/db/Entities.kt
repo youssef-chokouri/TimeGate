@@ -74,7 +74,7 @@ data class UsageSessionEntity(
     @ColumnInfo(name = "start_at") val startAt: Long,
     /** NULL while the session is running. */
     @ColumnInfo(name = "end_at") val endAt: Long?,
-    /** `EVENTS` or `LIVE`. */
+    /** `EVENTS`, `LIVE` or `SHORTS` (time on YouTube's Shorts screen, from the accessibility service). */
     val source: String,
     @ColumnInfo(name = "end_reason") val endReason: String?,
     @ColumnInfo(name = "zone_id") val zoneId: String

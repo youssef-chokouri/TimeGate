@@ -109,6 +109,10 @@
     <string name="help_focus_body_ar">التركيز (Focus) يوقف التطبيقات التي تختارها: الآن، أو لمدة 25 دقيقة أو ساعة، أو حسب جدول. وقت النوم (Bedtime) يوقف كل ليلة التطبيقات التي لها قواعد وتطبيقات التركيز، ويمكنه تشغيل عدم الإزعاج والشاشة الرمادية.</string>
     <string name="help_strict_title_ar">الوضع الصارم والرقم السري</string>
     <string name="help_strict_body_ar">الرقم السري (PIN) يحمي إعداداتك. في الوضع الصارم، كل تغيير يجعل القواعد أخف (حذف قاعدة، حد أطول، إيقاف الوضع الصارم) لا يُطبق إلا الساعة 07:00 من اليوم التالي. الوقت الإضافي والاستراحات متوقفة. التغييرات الأشد تُطبق فورًا.</string>
+    <string name="help_youtube_title">YouTube: count only Shorts</string>
+    <string name="help_youtube_body">On YouTube\'s app page. Only time on Shorts counts toward YouTube\'s limit and its group\'s limit. Other videos are free. When the time is used up, opening Shorts sends you back, and other videos still play. Bedtime and focus still block all of YouTube. It can be switched on and off also in strict mode.</string>
+    <string name="help_youtube_title_ar">يوتيوب: احتساب Shorts فقط</string>
+    <string name="help_youtube_body_ar">في صفحة يوتيوب داخل التطبيق. يُحتسب وقت Shorts فقط في حد يوتيوب وحد مجموعته. باقي الفيديوهات مجانية. عندما ينتهي الوقت، فتح Shorts يعيدك للخلف، وباقي الفيديوهات تعمل. وقت النوم والتركيز يحظران يوتيوب كله. يمكن تشغيله وإيقافه حتى في الوضع الصارم.</string>
     <string name="help_instagram_title_ar">إنستغرام: الرسائل فقط</string>
     <string name="help_instagram_body_ar">في صفحة إنستغرام داخل التطبيق. الصفحة الرئيسية والريلز والاستكشاف تنقلك إلى الرسائل، فتتحدث بدون تصفح. الريل الذي تفتحه من محادثة يبقى مفتوحًا. يحتاج خدمة إمكانية الوصول (Accessibility).</string>
     <string name="help_backup_title_ar">النسخة الاحتياطية</string>
@@ -304,6 +308,8 @@
     <string name="backup_failed">That did not work. Check the password and the file.</string>
 
     <string name="messages_only">Messages only</string>
+    <string name="shorts_only">Count only Shorts</string>
+    <string name="shorts_only_help">Only time on Shorts counts toward the limits, also in a group. When the time is used up, Shorts send you back and other videos still play. Needs the accessibility service.</string>
     <string name="messages_only_help">Feed, Reels and Explore send you back to your chats. A used-up limit or a Closed Gate still lets you chat. Needs the accessibility service.</string>
 
     <string name="group_title">Groups and pause</string>

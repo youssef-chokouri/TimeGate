@@ -2,6 +2,7 @@ package com.timegate.platform.enforce
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import com.timegate.engine.enforce.BlockedApp
 import com.timegate.engine.enforce.CheckResult
 import com.timegate.engine.enforce.Warning
@@ -21,6 +22,9 @@ private const val SECONDS_PER_MINUTE = 60
 
 // Fires for the notification shade, volume panel and the like: not a change of app.
 private const val SYSTEM_UI = "com.android.systemui"
+
+// Window events of the same app this close together are one opening.
+private const val REPEAT_GAP_MS = 2_000L
 
 /**
  * Runs checks and keeps one timer for the next moment something can change.
@@ -44,12 +48,23 @@ internal class EnforcementRunner(
         launchers.map { it.activityInfo.packageName }.toSet()
     }
     private var timer: Job? = null
+    private var lastForeground: String? = null
+    private var lastCheckAt = 0L
     private val checks = Mutex()
 
     var nextCheckAt: Instant? = null
         private set
 
     fun onForeground(foreground: String?) {
+        // An app sends many window events while it opens: one check covers them, and saves battery.
+        val now = SystemClock.elapsedRealtime()
+        if (foreground != null && foreground == lastForeground && now - lastCheckAt < REPEAT_GAP_MS) return
+        lastForeground = foreground
+        lastCheckAt = now
+        check(foreground)
+    }
+
+    private fun check(foreground: String?) {
         // A running check is never cancelled: it may already have recorded a warning it has not shown.
         scope.launch { checks.withLock { runCheck(foreground) } }
     }
@@ -99,7 +114,7 @@ internal class EnforcementRunner(
         val at = result.nextCheckAt ?: return
         timer = scope.launch {
             delay(maxOf(MIN_WAIT_MS, Duration.between(host.clock.instant(), at).toMillis()))
-            onForeground(foreground)
+            check(foreground)
         }
     }
 

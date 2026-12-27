@@ -47,7 +47,9 @@ data class Settings(
     /** Named groups in the order the user made them. An app is in at most one. */
     val groups: List<AppGroup> = emptyList(),
     /** Instagram: only direct messages can be used. */
-    val instaMessagesOnly: Boolean = false
+    val instaMessagesOnly: Boolean = false,
+    /** YouTube: only Shorts time counts toward limits, and a used-up limit blocks only Shorts. */
+    val ytShortsOnly: Boolean = false
 ) {
     /** The groups that limit something: those with apps and a limit. */
     fun groupLimits(): List<GroupLimit> = groups.mapNotNull { group ->
@@ -116,7 +118,8 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         homeZone = stored[HOME_ZONE],
         pauseApps = stored[PAUSE_APPS].orEmpty(),
         groups = stored[GROUPS]?.let(::decodeGroups) ?: legacyGroup(stored),
-        instaMessagesOnly = stored[INSTA_MESSAGES_ONLY] == true
+        instaMessagesOnly = stored[INSTA_MESSAGES_ONLY] == true,
+        ytShortsOnly = stored[YT_SHORTS_ONLY] == true
     )
 
     private fun write(stored: MutablePreferences, settings: Settings) {
@@ -142,6 +145,7 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         stored.remove(GROUP_APPS)
         stored.remove(GROUP_MINUTES)
         stored[INSTA_MESSAGES_ONLY] = settings.instaMessagesOnly
+        stored[YT_SHORTS_ONLY] = settings.ytShortsOnly
     }
 
     private fun legacyGroup(stored: Preferences): List<AppGroup> =
@@ -184,5 +188,6 @@ class SettingsStore(private val preferences: DataStore<Preferences>) {
         val GROUP_APPS = stringSetPreferencesKey("group_apps")
         val GROUP_MINUTES = longPreferencesKey("group_minutes")
         val INSTA_MESSAGES_ONLY = booleanPreferencesKey("insta_messages_only")
+        val YT_SHORTS_ONLY = booleanPreferencesKey("yt_shorts_only")
     }
 }

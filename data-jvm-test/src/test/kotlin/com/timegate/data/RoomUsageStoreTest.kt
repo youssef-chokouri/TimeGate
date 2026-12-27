@@ -5,6 +5,8 @@ import com.timegate.data.db.DeviceEventEntity
 import com.timegate.data.db.IngestCursorEntity
 import com.timegate.data.db.NotificationEventEntity
 import com.timegate.data.db.UsageSessionEntity
+import com.timegate.engine.enforce.SHORTS
+import com.timegate.engine.enforce.YOUTUBE
 import com.timegate.engine.model.AppRule
 import com.timegate.engine.model.Gate
 import com.timegate.engine.model.GateType
@@ -222,5 +224,40 @@ class RoomUsageStoreTest : DatabaseTest() {
 
         val rows = db.usageDao().daily("2026-06-15", "2026-06-15").first()
         assertEquals(listOf(mins(50).toMillis() to 3), rows.map { it.countedMs to it.launches })
+    }
+
+    @Test
+    fun `Shorts rows open and close, and a new ingestion leaves them alone`() = blocking {
+        store.startShorts(local(DAY, 10, 20))
+        store.endShorts(local(DAY, 10, 30))
+        store.startShorts(local(DAY, 10, 40))
+        store.replace(local(DAY, 0), local(NEXT_DAY, 0), emptyList(), emptyList(), local(DAY, 11))
+
+        assertEquals(
+            listOf(
+                UsageSession(SHORTS, local(DAY, 10, 20), local(DAY, 10, 30)),
+                UsageSession(SHORTS, local(DAY, 10, 40), null)
+            ),
+            db.usageDao().sessionsBetween(MIN_MS, MAX_MS).map {
+                UsageSession(it.packageName, Instant.ofEpochMilli(it.startAt), it.endAt?.let(Instant::ofEpochMilli))
+            }
+        )
+    }
+
+    @Test
+    fun `with count only Shorts on, YouTube sessions are its Shorts time`() = blocking {
+        db.usageDao().upsertSessions(listOf(usageRow(YOUTUBE, local(DAY, 10), "EVENTS", local(DAY, 11))))
+        val shortsOnly = RoomUsageStore(db, shortsOnly = { true }) { PARIS }
+        shortsOnly.startShorts(local(DAY, 10, 20))
+        shortsOnly.endShorts(local(DAY, 10, 30))
+
+        assertEquals(
+            listOf(UsageSession(YOUTUBE, local(DAY, 10, 20), local(DAY, 10, 30))),
+            shortsOnly.sessions(local(DAY, 0), local(NEXT_DAY, 0))
+        )
+        assertEquals(
+            listOf(UsageSession(YOUTUBE, local(DAY, 10), local(DAY, 11))),
+            store.sessions(local(DAY, 0), local(NEXT_DAY, 0))
+        )
     }
 }

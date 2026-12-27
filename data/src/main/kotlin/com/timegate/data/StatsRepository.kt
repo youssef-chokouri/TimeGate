@@ -2,6 +2,8 @@ package com.timegate.data
 
 import com.timegate.data.db.NotificationEventEntity
 import com.timegate.data.db.TimeGateDatabase
+import com.timegate.data.db.UsageSessionEntity
+import com.timegate.engine.enforce.shortsView
 import com.timegate.engine.model.UsageSession
 import java.time.Instant
 
@@ -14,7 +16,11 @@ data class Stats(
     val blocks: Int
 )
 
-class StatsRepository(private val database: TimeGateDatabase) {
+class StatsRepository(
+    private val database: TimeGateDatabase,
+    /** YouTube's "count only Shorts" switch. */
+    private val shortsOnly: suspend () -> Boolean = { false }
+) {
     private val usage = database.usageDao()
     private val events = database.eventDao()
 
@@ -22,9 +28,7 @@ class StatsRepository(private val database: TimeGateDatabase) {
         val start = from.toEpochMilli()
         val end = to.toEpochMilli()
         return Stats(
-            sessions = usage.sessionsBetween(start, end).map {
-                UsageSession(it.packageName, Instant.ofEpochMilli(it.startAt), it.endAt?.let(Instant::ofEpochMilli))
-            },
+            sessions = shortsView(usage.sessionsBetween(start, end).map(UsageSessionEntity::toModel), shortsOnly()),
             unlocks = events.countDeviceEvents("UNLOCK", start, end),
             notifications = events.notificationCounts(start, end).associate { it.packageName to it.total },
             blocks = events.countBlocks(start, end)

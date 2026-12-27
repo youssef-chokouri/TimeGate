@@ -98,6 +98,9 @@ interface UsageDao {
     @Query("SELECT * FROM usage_session WHERE end_at IS NULL")
     suspend fun openSessions(): List<UsageSessionEntity>
 
+    @Query("UPDATE usage_session SET end_at = :at WHERE source = 'SHORTS' AND end_at IS NULL")
+    suspend fun closeShorts(at: Long)
+
     @Upsert
     suspend fun upsertDaily(rows: List<DailyUsageEntity>)
 

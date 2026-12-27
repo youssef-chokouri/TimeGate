@@ -46,6 +46,7 @@ import com.timegate.app.feature.group.GroupViewModel
 import com.timegate.app.ui.theme.Space
 import com.timegate.app.ui.theme.Tg
 import com.timegate.engine.enforce.INSTAGRAM
+import com.timegate.engine.enforce.YOUTUBE
 import com.timegate.engine.stats.daySegments
 import java.time.Duration
 
@@ -66,6 +67,7 @@ fun AppDetailScreen(viewModel: OverviewViewModel, onBack: () -> Unit, onEdit: (S
         item { Header(data, packageName) }
         item { Tiles(data, packageName) }
         if (packageName == INSTAGRAM) item { MessagesOnly(hiltViewModel()) }
+        if (packageName == YOUTUBE) item { ShortsOnly(hiltViewModel()) }
         details(data, packageName)
         item {
             TgCard {
@@ -111,6 +113,20 @@ private fun MessagesOnly(viewModel: GroupViewModel) {
             subtitle = stringResource(R.string.messages_only_help),
             enabled = viewModel.allowed(settings, wanted)
         ) { on -> viewModel.change { it.copy(instaMessagesOnly = on) } }
+    }
+}
+
+@Composable
+private fun ShortsOnly(viewModel: GroupViewModel) {
+    val settings by viewModel.state.collectAsStateWithLifecycle()
+    val wanted = settings.copy(ytShortsOnly = !settings.ytShortsOnly)
+    GroupCard {
+        SwitchListRow(
+            stringResource(R.string.shorts_only),
+            checked = settings.ytShortsOnly,
+            subtitle = stringResource(R.string.shorts_only_help),
+            enabled = viewModel.allowed(settings, wanted)
+        ) { on -> viewModel.change { it.copy(ytShortsOnly = on) } }
     }
 }
 

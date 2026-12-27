@@ -8,20 +8,41 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import com.timegate.engine.enforce.BlockedApp
 import com.timegate.engine.enforce.INSTAGRAM
+import com.timegate.engine.enforce.YOUTUBE
+import com.timegate.platform.TimeGateHost
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** Watches which app comes to the front and covers it when it is blocked. */
 class GateAccessibilityService : AccessibilityService() {
     private val scope = MainScope()
     private var overlay: View? = null
     private val screens by lazy { InstagramScreens(this, scope) }
+    private val youtube by lazy { YoutubeScreens(this, scope) }
     private val runner by lazy {
-        EnforcementRunner(this, scope, ::block, ::pause, ::removeOverlay, screens::lock)
+        EnforcementRunner(this, scope, ::block, ::pause, ::removeOverlay) { locked ->
+            screens.lock(locked)
+            youtube.lock(locked)
+        }
     }
 
     override fun onServiceConnected() {
         isConnected = true
+        val settings = (applicationContext as TimeGateHost).settingsStore.settings
+        scope.launch {
+            settings.map { it.instaMessagesOnly || it.ytShortsOnly }.distinctUntilChanged().collect(::readScreens)
+        }
+    }
+
+    // Content and scroll events come from every app and cost battery: ask for them only while a screen switch is on.
+    private fun readScreens(on: Boolean) {
+        val info = serviceInfo ?: return
+        info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+            if (on) AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or AccessibilityEvent.TYPE_VIEW_SCROLLED else 0
+        serviceInfo = info
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -35,6 +56,11 @@ class GateAccessibilityService : AccessibilityService() {
         if (packageName == applicationContext.packageName) return
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) runner.onForeground(packageName)
         if (packageName == INSTAGRAM) screens.onEvent(event)
+        if (packageName == YOUTUBE) {
+            youtube.onEvent()
+        } else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            youtube.left()
+        }
     }
 
     override fun onInterrupt() = Unit

@@ -1,6 +1,7 @@
 package com.timegate.platform
 
 import com.timegate.data.MaintenanceRepository
+import com.timegate.data.RoomUsageStore
 import com.timegate.data.SettingsStore
 import com.timegate.data.StatsRepository
 import com.timegate.engine.anticheat.TrustedClock
@@ -14,6 +15,7 @@ interface TimeGateHost {
     val enforcer: Enforcer
     val enforcementStore: EnforcementStore
     val statsRepository: StatsRepository
+    val usageStore: RoomUsageStore
     val settingsStore: SettingsStore
     val maintenance: MaintenanceRepository
     val clock: TrustedClock

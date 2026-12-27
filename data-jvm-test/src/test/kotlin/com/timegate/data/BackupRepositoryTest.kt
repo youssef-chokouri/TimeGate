@@ -323,10 +323,10 @@ class BackupRepositoryTest : DatabaseTest() {
     }
 
     @Test
-    fun `instaMessagesOnly set to true survives an export and import into a fresh store`() = blocking {
+    fun `instaMessagesOnly and ytShortsOnly set to true survive an export and import into a fresh store`() = blocking {
         val sourceSettings = store("source.preferences_pb")
         seedSource(sourceSettings)
-        sourceSettings.update { it.copy(instaMessagesOnly = true) }
+        sourceSettings.update { it.copy(instaMessagesOnly = true, ytShortsOnly = true) }
         val text = BackupRepository(db, sourceSettings).export()
 
         val target = freshDatabase()
@@ -335,27 +335,29 @@ class BackupRepositoryTest : DatabaseTest() {
             assertTrue(BackupRepository(target, targetSettings).import(text))
 
             assertTrue(targetSettings.settings.first().instaMessagesOnly)
+            assertTrue(targetSettings.settings.first().ytShortsOnly)
         } finally {
             target.close()
         }
     }
 
     @Test
-    fun `a settings line without the trailing instaMessagesOnly field keeps the target's own value`() = blocking {
+    fun `a settings line without the two trailing switch fields keeps the target's own values`() = blocking {
         val sourceSettings = store("source.preferences_pb")
         seedSource(sourceSettings)
         // Strip the last tab field of the settings row, as an older backup has no such field.
         val text = BackupRepository(db, sourceSettings).export().split('\n').joinToString("\n") { line ->
-            if (line.startsWith("settings\t")) line.split('\t').dropLast(1).joinToString("\t") else line
+            if (line.startsWith("settings\t")) line.split('\t').dropLast(2).joinToString("\t") else line
         }
 
         val target = freshDatabase()
         val targetSettings = store("target.preferences_pb")
-        targetSettings.update { Settings(instaMessagesOnly = true) }
+        targetSettings.update { Settings(instaMessagesOnly = true, ytShortsOnly = true) }
         try {
             assertTrue(BackupRepository(target, targetSettings).import(text))
 
             assertTrue(targetSettings.settings.first().instaMessagesOnly)
+            assertTrue(targetSettings.settings.first().ytShortsOnly)
         } finally {
             target.close()
         }

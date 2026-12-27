@@ -8,6 +8,8 @@ import com.timegate.data.db.TimeGateDatabase
 import com.timegate.data.db.UsageSessionEntity
 import com.timegate.engine.enforce.EnforcementAction
 import com.timegate.engine.enforce.EnforcementStore
+import com.timegate.engine.enforce.SHORTS
+import com.timegate.engine.enforce.shortsView
 import com.timegate.engine.ingest.UsageStore
 import com.timegate.engine.model.AppRule
 import com.timegate.engine.model.UsageSession
@@ -19,8 +21,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Sessions written from system events have `source = "EVENTS"`; `LIVE` rows are never replaced here. */
-class RoomUsageStore(private val database: TimeGateDatabase, private val zone: () -> ZoneId) :
-    UsageStore,
+class RoomUsageStore(
+    private val database: TimeGateDatabase,
+    /** YouTube's "count only Shorts" switch. */
+    private val shortsOnly: suspend () -> Boolean = { false },
+    private val zone: () -> ZoneId
+) : UsageStore,
     EnforcementStore {
     private val usage = database.usageDao()
     private val events = database.eventDao()
@@ -55,10 +61,21 @@ class RoomUsageStore(private val database: TimeGateDatabase, private val zone: (
         )
     }
 
-    override suspend fun sessions(from: Instant, to: Instant): List<UsageSession> =
-        usage.sessionsBetween(from.toEpochMilli(), to.toEpochMilli()).map {
-            UsageSession(it.packageName, Instant.ofEpochMilli(it.startAt), it.endAt?.let(Instant::ofEpochMilli))
-        }
+    override suspend fun sessions(from: Instant, to: Instant): List<UsageSession> = shortsView(
+        usage.sessionsBetween(from.toEpochMilli(), to.toEpochMilli()).map(UsageSessionEntity::toModel),
+        shortsOnly()
+    )
+
+    /** YouTube's Shorts screen came up: a running Shorts row starts. */
+    suspend fun startShorts(at: Instant) {
+        endShorts(at)
+        usage.upsertSessions(
+            listOf(UsageSessionEntity(0, SHORTS, at.toEpochMilli(), null, "SHORTS", null, zone().id))
+        )
+    }
+
+    /** The Shorts screen is gone: the running Shorts row ends. */
+    suspend fun endShorts(at: Instant) = usage.closeShorts(at.toEpochMilli())
 
     override suspend fun rules(): List<AppRule> =
         database.ruleDao().allRules().filter { it.rule.enabled }.map { it.toModel() }
@@ -102,3 +119,6 @@ class RoomUsageStore(private val database: TimeGateDatabase, private val zone: (
         )
     }
 }
+
+internal fun UsageSessionEntity.toModel() =
+    UsageSession(packageName, Instant.ofEpochMilli(startAt), endAt?.let(Instant::ofEpochMilli))

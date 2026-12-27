@@ -172,3 +172,13 @@ Design: `docs/superpowers/specs/` (redesign design doc). Plan: `docs/superpowers
 - [x] Engine: `quotaDay` is 07:00 to 07:00, `quotaDate` names the day; every caller and the old midnight tests moved to it.
 - [x] App: today chart starts at 07:00; help text says blocks lift at 07:00.
 - Not checked on the phone yet.
+
+## Phase 15 — YouTube count only Shorts (2026-12-27)
+- [x] Engine: `shortsView`, tests.
+- [x] Data: `ytShortsOnly` setting and backup field, `SHORTS` rows, sessions and stats read through `shortsView`.
+- [x] Platform: `YoutubeScreens` records Shorts time and goes back from Shorts while YouTube is locked.
+- [x] App: switch on YouTube's page, help topic in English and Arabic.
+- Not checked yet on the phone.
+- [x] Strict mode allows switching Count only Shorts on and off (owner's choice).
+- [x] Battery: fewer accessibility events, one Shorts check a second, one check per app opening.
+- [x] Instagram: after closing and opening it again, the feed showed with no tab selected, so Messages only let it through. Feed posts with the tab bar now count as the feed (`shownTab`). Owner to confirm on the S25.

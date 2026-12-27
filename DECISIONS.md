@@ -92,3 +92,17 @@
 - The accessibility service now reads window content (view ids only, Instagram only). PLAN had it off.
 - Rejected: block screen on Reels/feed (the user chose the jump).
 - Strict mode allows turning it on (the owner wants chats to stay usable, 2026-12-27) and refuses turning it off (that opens the feed again).
+
+## YouTube "Count only Shorts" (2026-12-27)
+- Asked by the user. With the switch on, only time on the Shorts screen counts toward YouTube's own limit and its group's limit.
+- The accessibility service sees the Shorts player by its view id (`reel_watch_player`, read on the S25) and writes `SHORTS` rows to `usage_session`. Ingestion never replaces them.
+- `shortsView` (engine) counts Shorts rows only while a YouTube session from the system log overlaps them, so a row left open after a crash cannot count time with YouTube closed.
+- A used-up limit, group limit or Closed Gate keeps YouTube usable and sends Shorts back (user's choice: block Shorts only). Bedtime and focus block all of YouTube. Same path as Instagram's Messages only.
+- Strict mode allows turning it on and off (the owner's choice, 2026-12-27), like turning Messages only on.
+- While on, YouTube's time on every screen (today, week, report, widget) is its Shorts time.
+
+## Battery (2026-12-27)
+- Asked by the user. The accessibility service asks for content and scroll events only while Messages only or Count only Shorts is on; otherwise only window changes.
+- YouTube events are looked at once a second at most (a playing video sends many).
+- Window events of the same app within 2 s make one enforcement check; the runner's own timer always checks.
+- Not measured on the phone.

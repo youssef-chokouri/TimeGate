@@ -50,6 +50,7 @@ class GroupViewModel @Inject constructor(
         new.pauseApps.containsAll(old.pauseApps) &&
         // On keeps chats usable after a limit: the owner allows that in strict mode. Off would open the feed.
         (new.instaMessagesOnly || !old.instaMessagesOnly)
+    // YouTube's "count only Shorts" may change either way: the owner allows it in strict mode.
 
     fun change(edit: (Settings) -> Settings) {
         viewModelScope.launch {

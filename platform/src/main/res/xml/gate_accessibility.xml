@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Window changes. Screen content is used only to tell Instagram's pages apart, for "Messages only". -->
+<!-- Window changes. Screen content is used only for view ids: Instagram's pages ("Messages only") and YouTube's Shorts player ("Count only Shorts"). -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
     android:accessibilityFlags="flagReportViewIds"

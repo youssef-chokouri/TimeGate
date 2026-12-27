@@ -2,6 +2,7 @@ package com.timegate.app
 
 import android.app.Application
 import com.timegate.data.MaintenanceRepository
+import com.timegate.data.RoomUsageStore
 import com.timegate.data.SettingsStore
 import com.timegate.data.StatsRepository
 import com.timegate.engine.anticheat.TrustedClock
@@ -31,6 +32,9 @@ class TimeGateApp :
 
     @Inject
     override lateinit var statsRepository: StatsRepository
+
+    @Inject
+    override lateinit var usageStore: RoomUsageStore
 
     @Inject
     override lateinit var settingsStore: SettingsStore

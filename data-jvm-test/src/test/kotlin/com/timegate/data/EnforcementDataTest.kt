@@ -1,6 +1,8 @@
 package com.timegate.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.timegate.engine.enforce.INSTAGRAM
+import com.timegate.engine.enforce.YOUTUBE
 import com.timegate.engine.mode.Modes
 import com.timegate.engine.mode.Window
 import com.timegate.engine.model.GroupLimit
@@ -65,6 +67,14 @@ class EnforcementDataTest : DatabaseTest() {
 
         assertEquals(listOf(GroupLimit(setOf(PKG, OTHER_PKG), mins(60))), modes.groups)
         assertEquals(setOf(PKG), modes.pauseApps)
+    }
+
+    @Test
+    fun `count only Shorts makes YouTube keep its other screens when a limit is used up`() = blocking {
+        val settings = newSettings()
+        settings.update { Settings(instaMessagesOnly = true, ytShortsOnly = true) }
+
+        assertEquals(setOf(INSTAGRAM, YOUTUBE), enforcementData(settings, local(DAY, 10)).modes().messagesOnly)
     }
 
     @Test

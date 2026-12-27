@@ -26,6 +26,7 @@ import dagger.hilt.components.SingletonComponent
 import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -37,7 +38,8 @@ object TrackingModule {
 
     @Provides
     @Singleton
-    fun store(database: TimeGateDatabase): RoomUsageStore = RoomUsageStore(database) { ZoneId.systemDefault() }
+    fun store(database: TimeGateDatabase, settings: SettingsStore): RoomUsageStore =
+        RoomUsageStore(database, { settings.settings.first().ytShortsOnly }) { ZoneId.systemDefault() }
 
     @Provides
     @Singleton
@@ -58,7 +60,8 @@ object TrackingModule {
 
     @Provides
     @Singleton
-    fun stats(database: TimeGateDatabase): StatsRepository = StatsRepository(database)
+    fun stats(database: TimeGateDatabase, settings: SettingsStore): StatsRepository =
+        StatsRepository(database) { settings.settings.first().ytShortsOnly }
 
     @Provides
     @Singleton

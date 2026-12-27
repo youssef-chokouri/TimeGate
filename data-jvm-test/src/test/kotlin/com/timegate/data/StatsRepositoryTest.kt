@@ -3,6 +3,8 @@ package com.timegate.data
 import com.timegate.data.db.DeviceEventEntity
 import com.timegate.data.db.EnforcementLogEntity
 import com.timegate.data.db.UsageSessionEntity
+import com.timegate.engine.enforce.SHORTS
+import com.timegate.engine.enforce.YOUTUBE
 import com.timegate.engine.model.UsageSession
 import java.time.Instant
 import kotlin.test.Test
@@ -70,5 +72,18 @@ class StatsRepositoryTest : DatabaseTest() {
         db.eventDao().insertEnforcement(log("EXTEND", local(DAY, 11))) // other action: out
 
         assertEquals(2, repo.stats(from, to).blocks)
+    }
+
+    @Test
+    fun `with count only Shorts on, stats show YouTube's Shorts time only`() = blocking {
+        val youtube = UsageSession(YOUTUBE, local(DAY, 10), local(DAY, 11))
+        val shorts = UsageSession(SHORTS, local(DAY, 10, 20), local(DAY, 10, 30))
+        db.usageDao().upsertSessions(listOf(sessionRow(youtube), sessionRow(shorts).copy(source = "SHORTS")))
+
+        assertEquals(listOf(youtube), repo.stats(from, to).sessions)
+        assertEquals(
+            listOf(UsageSession(YOUTUBE, local(DAY, 10, 20), local(DAY, 10, 30))),
+            StatsRepository(db) { true }.stats(from, to).sessions
+        )
     }
 }

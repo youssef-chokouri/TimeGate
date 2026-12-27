@@ -112,6 +112,13 @@ private val TOPICS = listOf(
         R.string.help_instagram_body_ar
     ),
     Topic(
+        R.drawable.ic_layers,
+        R.string.help_youtube_title,
+        R.string.help_youtube_body,
+        R.string.help_youtube_title_ar,
+        R.string.help_youtube_body_ar
+    ),
+    Topic(
         R.drawable.ic_backup,
         R.string.help_backup_title,
         R.string.help_backup_body,
