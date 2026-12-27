@@ -8,6 +8,7 @@ import com.timegate.engine.enforce.INSTAGRAM
 import com.timegate.engine.enforce.ReelWatch
 import com.timegate.engine.enforce.ScreenAction
 import com.timegate.engine.enforce.messagesOnlyAction
+import com.timegate.engine.enforce.shownTab
 import com.timegate.platform.TimeGateHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -16,6 +17,10 @@ private const val ID = "$INSTAGRAM:id/"
 private const val MESSAGES_TAB = "direct_tab"
 private val TABS = listOf("feed_tab", "clips_tab", "search_tab", MESSAGES_TAB, "profile_tab")
 private const val REEL_PAGER = "clips_viewer_view_pager"
+private const val TAB_BAR = "tab_bar"
+
+// The header of a post in the home feed.
+private const val FEED_POST = "row_feed_profile_header"
 
 // One click per page change; Instagram needs a moment to show the messages.
 private const val CLICK_GAP_MS = 1_000L
@@ -52,7 +57,11 @@ internal class InstagramScreens(private val service: AccessibilityService, scope
     private fun check(reelSwiped: Boolean) {
         val root = service.rootInActiveWindow?.takeIf { enabled && it.packageName?.toString() == INSTAGRAM } ?: return
         if (root.find(REEL_PAGER) == null) reel.reset()
-        val selected = TABS.firstOrNull { root.find(it)?.isSelected == true }
+        val selected = shownTab(
+            TABS.firstOrNull { root.find(it)?.isSelected == true },
+            tabBar = root.find(TAB_BAR) != null,
+            feedPosts = root.find(FEED_POST) != null
+        )
         val action = messagesOnlyAction(selected, locked, reelSwiped)
         if (action != ScreenAction.NONE && uptime() - actedAt >= CLICK_GAP_MS) leave(root, action)
     }

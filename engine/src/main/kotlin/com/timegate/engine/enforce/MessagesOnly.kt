@@ -17,6 +17,14 @@ fun messagesOnlyAction(selectedTab: String?, locked: Boolean, reelSwiped: Boolea
     else -> ScreenAction.NONE
 }
 
+/**
+ * The tab on screen. After Instagram is opened again the home feed can show with no tab marked selected
+ * (seen on the S25, December 2026): feed posts with the tab bar visible are then the feed tab.
+ * Without the tab bar, feed posts are a post opened from a chat.
+ */
+fun shownTab(selected: String?, tabBar: Boolean, feedPosts: Boolean): String? =
+    selected ?: "feed_tab".takeIf { tabBar && feedPosts }
+
 /** Tells a reel that was opened from a chat apart from swiping on to the next one. */
 class ReelWatch {
     private var first: Int? = null

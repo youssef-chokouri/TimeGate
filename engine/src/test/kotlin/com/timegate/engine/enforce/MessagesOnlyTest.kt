@@ -81,6 +81,23 @@ class MessagesOnlyTest {
     }
 
     @Test
+    fun `with the tab bar showing but no tab selected, feed posts count as the feed tab`() {
+        // Seen on the S25 in December 2026: the home feed open and no tab marked selected.
+        assertEquals("feed_tab", shownTab(selected = null, tabBar = true, feedPosts = true))
+        assertEquals(
+            ScreenAction.TO_MESSAGES,
+            messagesOnlyAction(shownTab(null, tabBar = true, feedPosts = true), false, false)
+        )
+    }
+
+    @Test
+    fun `a selected tab wins, and feed posts without the tab bar are a post opened from a chat`() {
+        assertEquals("direct_tab", shownTab(selected = "direct_tab", tabBar = true, feedPosts = true))
+        assertEquals(null, shownTab(selected = null, tabBar = false, feedPosts = true))
+        assertEquals(null, shownTab(selected = null, tabBar = true, feedPosts = false))
+    }
+
+    @Test
     fun `ReelWatch remembers the first index and reports false for it`() {
         val watch = ReelWatch()
         assertFalse(watch.swiped(5))
